@@ -29,7 +29,11 @@ public class ExternalAccountService(AuthDbContext db, TimeProvider time) : IExte
 
         if (existing is not null)
         {
-            existing.User.LastLoginAt = time.GetUtcNow().UtcDateTime;
+            var lastUsed = time.GetUtcNow().UtcDateTime;
+            existing.User.LastLoginAt = lastUsed;
+            existing.LastUsedAtUtc = lastUsed;
+            existing.ProviderDisplayName = displayName;
+            existing.ProviderEmail = email;
             await ApplyEmailLinkAsync(existing.UserId, email, emailKind, cancellationToken);
             await db.SaveChangesAsync(cancellationToken);
             await UserPrimaryEmailSync.SyncFromLinkedEmailsAsync(db, existing.UserId, cancellationToken);
@@ -93,6 +97,7 @@ public class ExternalAccountService(AuthDbContext db, TimeProvider time) : IExte
             ProviderEmail = email,
             ProviderDisplayName = displayName,
             LinkedAt = now,
+            LastUsedAtUtc = now,
         });
 
         await ApplyEmailLinkAsync(user.Id, email, emailKind, cancellationToken);
@@ -135,7 +140,7 @@ public class ExternalAccountService(AuthDbContext db, TimeProvider time) : IExte
 
             existing.ProviderEmail = email;
             existing.ProviderDisplayName = displayName;
-            existing.LinkedAt = time.GetUtcNow().UtcDateTime;
+            existing.LastUsedAtUtc = time.GetUtcNow().UtcDateTime;
             await db.Users
                 .Where(u => u.Id == targetUserId)
                 .ExecuteUpdateAsync(
@@ -158,6 +163,7 @@ public class ExternalAccountService(AuthDbContext db, TimeProvider time) : IExte
             ProviderEmail = email,
             ProviderDisplayName = displayName,
             LinkedAt = now,
+            LastUsedAtUtc = now,
         });
 
         await db.Users

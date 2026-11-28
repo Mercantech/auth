@@ -137,7 +137,7 @@ builder.Services.AddAuthentication(options =>
     .AddMercantecExternalLogins(builder.Configuration);
 
 builder.Services.AddAuthorizationBuilder()
-    .AddPolicy(MfaPolicies.FullSession, p => p.AddRequirements(new MfaCompletedRequirement()))
+    .AddPolicy(MfaPolicies.FullSession, p => p.RequireAuthenticatedUser().AddRequirements(new MfaCompletedRequirement()))
     .AddPolicy(MfaPolicies.MfaStep, p => p.AddRequirements(new AuthenticatedRequirement()))
     .AddPolicy(AdminApiPolicies.Name, p =>
     {

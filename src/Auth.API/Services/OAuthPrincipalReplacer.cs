@@ -25,6 +25,18 @@ public static class OAuthPrincipalReplacer
         Guid userId;
         if (isLinkMode)
         {
+            if (ctx.Properties?.Items.ContainsKey(AccountLinkAuthProperties.AppReturnUrlKey) == true)
+            {
+                var session = await ctx.HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                if (session.Principal is not { } current || SignInHelper.IsMfaPending(current)
+                    || !Guid.TryParse(current.FindFirstValue(ClaimTypes.NameIdentifier), out var subject) || subject != linkTargetId)
+                {
+                    ctx.HandleResponse();
+                    AccountLinkAuthProperties.TryReturnAppError(ctx.Response, ctx.Properties, "account_mismatch");
+                    return;
+                }
+            }
+
             var outcome = await sync.LinkExternalToUserAsync(
                 linkTargetId,
                 principal,
@@ -34,6 +46,8 @@ public static class OAuthPrincipalReplacer
             if (outcome == LinkExternalOutcome.ConflictOtherUser)
             {
                 ctx.HandleResponse();
+                if (AccountLinkAuthProperties.TryReturnAppError(ctx.Response, ctx.Properties, "link_conflict"))
+                    return;
                 var pathBase = ctx.HttpContext.Request.PathBase.Value?.TrimEnd('/') ?? "";
                 var returnUri = ctx.Properties?.RedirectUri;
                 var target = ClientLoginBrandingService.IsOAuthReturnUrl(returnUri)

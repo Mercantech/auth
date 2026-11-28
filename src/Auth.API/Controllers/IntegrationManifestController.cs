@@ -55,6 +55,12 @@ public class IntegrationManifestController(
         passkey_supported = true,
         mfa_note_da = "Opt-in TOTP (authenticator-app) og passkeys (WebAuthn). Efter adgangskode eller OAuth-login kan brugeren sendes til /Account/Mfa indtil 2. faktor er bekræftet. Passwordless passkey-login springer MFA over. OAuth /oauth/authorize kræver fuld session (ikke mfa_pending).",
         account_security_ui = $"{baseUrl}/Account/Security",
+        github_account_link = new
+        {
+            start = $"{baseUrl}/account/link/start",
+            accounts = $"{baseUrl}/api/me/github-accounts",
+            note_da = "Åbn start i browseren med provider=github, expectedSub fra appens bruger og en URL-kodet returnUrl på en aktiv OAuth-klients registrerede origin. Hent brugerens tilknyttede konti med Mercantec Bearer-token.",
+        },
         mfa_step_ui = $"{baseUrl}/Account/Mfa",
         login_themes_supported = true,
         login_themes = LoginThemeCatalog.All.Select(t => new

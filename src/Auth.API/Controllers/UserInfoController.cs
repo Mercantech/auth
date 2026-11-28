@@ -17,6 +17,35 @@ namespace Auth.API.Controllers
 
         public UserInfoController(AuthDbContext db) => _db = db;
 
+        [HttpGet("/api/me/github-accounts")]
+        [Produces("application/json")]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public async Task<IActionResult> GitHubAccounts(CancellationToken cancellationToken)
+        {
+            var sub = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+            if (!Guid.TryParse(sub, out var userId))
+                return Unauthorized();
+
+            var profile = await _db.Users.AsNoTracking()
+                .Where(u => u.Id == userId && !u.IsDisabled)
+                .Select(u => new
+                {
+                    sub = u.Id,
+                    accounts = u.ExternalLogins.Where(link => link.Provider == "github")
+                        .OrderByDescending(link => link.LinkedAt).ThenBy(link => link.ProviderUserId)
+                        .Select(link => new
+                        {
+                            id = link.ProviderUserId,
+                            login = link.ProviderDisplayName,
+                            email = link.ProviderEmail,
+                            linkedAtUtc = link.LinkedAt,
+                            lastUsedAtUtc = link.LastUsedAtUtc,
+                        }).ToList(),
+                }).SingleOrDefaultAsync(cancellationToken);
+
+            return profile is null ? Unauthorized() : Ok(profile);
+        }
+
         [HttpGet("/userinfo")]
         [Produces("application/json")]
         public async Task<IActionResult> Get(CancellationToken cancellationToken)

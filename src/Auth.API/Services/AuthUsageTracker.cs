@@ -219,15 +219,6 @@ public class AuthUsageTracker(AuthDbContext db, TimeProvider time) : IAuthUsageT
             Scope = Truncate(scope, 256),
         });
 
-        if (!string.IsNullOrEmpty(provider))
-        {
-            await db.ExternalLogins
-                .Where(e => e.UserId == userId && e.Provider == provider)
-                .ExecuteUpdateAsync(
-                    s => s.SetProperty(e => e.LastUsedAtUtc, now),
-                    cancellationToken);
-        }
-
         if (touchClient is { } kind && !string.IsNullOrEmpty(clientId))
             await TouchUserClientUsageAsync(userId, clientId, kind, now, cancellationToken);
 

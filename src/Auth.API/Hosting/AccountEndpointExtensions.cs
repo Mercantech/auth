@@ -77,9 +77,41 @@ public static class AccountEndpointExtensions
         string provider,
         string? returnUrl,
         string? emailKind,
+        Guid? expectedSub,
+        AuthDbContext db,
         IReturnUrlValidator urls,
         IConfiguration config) =>
-        OAuthChallengeCoreAsync(ctx, provider, returnUrl, emailKind, urls, config, attachAccountLinkTarget: true);
+        expectedSub is { } subject
+            ? StartGitHubAppLinkAsync(ctx, provider, returnUrl, subject, db, config)
+            : OAuthChallengeCoreAsync(ctx, provider, returnUrl, emailKind, urls, config, attachAccountLinkTarget: true);
+
+    private static async Task<IResult> StartGitHubAppLinkAsync(
+        HttpContext ctx, string provider, string? returnUrl, Guid expectedSub, AuthDbContext db, IConfiguration config)
+    {
+        if (!string.Equals(provider, "github", StringComparison.OrdinalIgnoreCase)
+            || !Uri.TryCreate(returnUrl, UriKind.Absolute, out var destination)
+            || (destination.Scheme != Uri.UriSchemeHttps && !(destination.Scheme == Uri.UriSchemeHttp && destination.IsLoopback))
+            || destination.UserInfo.Length != 0)
+            return Results.BadRequest("Ugyldig GitHub-returadresse.");
+
+        var origin = destination.GetLeftPart(UriPartial.Authority);
+        var registered = await db.ClientAppRedirectUris.AnyAsync(
+            r => r.ClientApp.IsActive && (r.Uri == origin || r.Uri.StartsWith(origin + "/")), ctx.RequestAborted);
+        if (!registered)
+            return Results.BadRequest("Appens returadresse er ikke registreret.");
+
+        var target = destination.AbsoluteUri;
+        if (!Guid.TryParse(ctx.User.FindFirstValue(ClaimTypes.NameIdentifier), out var current) || current != expectedSub)
+            return Results.Redirect(AccountLinkAuthProperties.AppErrorUrl(target, "account_mismatch"));
+        if (string.IsNullOrWhiteSpace(config["OAuth:GitHub:ClientId"]))
+            return Results.Redirect(AccountLinkAuthProperties.AppErrorUrl(target, "provider_error"));
+
+        var properties = new AuthenticationProperties { RedirectUri = target };
+        properties.Items[AccountLinkAuthProperties.TargetUserIdKey] = current.ToString("D");
+        properties.Items[AccountLinkAuthProperties.AppReturnUrlKey] = target;
+        OAuthEmailKindCookie.Append(ctx, OAuthEmailKindCookie.ParseQuery(null));
+        return Results.Challenge(properties, ["GitHub"]);
+    }
 
     /// <summary>Delt OAuth-challenge til login og eksplicit kontolinking.</summary>
     private static async Task<IResult> OAuthChallengeCoreAsync(

@@ -198,6 +198,10 @@ Når brugeren **allerede har session** på auth-domænet (`mercantec_auth` cooki
 
 - `GET /account/link/start?provider=google|microsoft|microsoft-edu|github|discord&returnUrl=/Account/LinkedAccounts`
 
+En app kan starte en GitHub-tilknytning med fuld browsernavigation til `/account/link/start?provider=github&expectedSub=<brugerens sub>&returnUrl=<URL-kodet absolut profiladresse>`. Returadressen skal bruge HTTPS (lokalt tillades HTTP på loopback) og samme origin som en registreret redirect-URI på en aktiv OAuth-klient. Auth tjekker, at sessionens bruger matcher appens bruger. Ved succes kommer brugeren tilbage til profiladressen. En fejl tilføjer query-parameteren `githubLinkError` med `account_mismatch`, `link_conflict`, `cancelled` eller `provider_error`.
+
+Læs den aktuelle tilknytning med `GET /api/me/github-accounts` og brugerens Mercantec Bearer-token. Svaret indeholder `sub` og `accounts`. Hver konto har et stabilt GitHub-`id` som streng, `login`, `email`, `linkedAtUtc` og `lastUsedAtUtc`. Login, e-mail og seneste brug kan være null. En tom liste betyder, at brugeren ikke har en GitHub-tilknytning. Kontrollér tilknytningen her efter retur fra GitHub. Brug GitHubs numeriske id ved senere opslag.
+
 Svaret er en **OAuth challenge** med `mercantec.account_link_target_user_id` i state, så callback **altid** binder den eksterne identitet til den **nuværende** session-bruger. Hvis udbyder-identiteten **allerede er knyttet til en anden Mercantec-bruger**, vises fejl (link-konflikt) — ingen stille sammenfletning på tværs af konti.
 
 Fjern tilknytning: `POST /account/link/remove` (formular med antiforgery-token, felter `id` = `ExternalLogin`-rækkens id, `returnUrl`).

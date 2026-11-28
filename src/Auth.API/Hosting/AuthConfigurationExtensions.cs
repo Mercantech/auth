@@ -72,6 +72,18 @@ public static class AuthConfigurationExtensions
                     "MercantecAuth/1.0 (ASP.NET Core OAuth; +https://auth.mercantec.tech)");
                 options.Events.OnCreatingTicket = ctx => LoadOAuthUserProfileIfNeededAsync(ctx, "GitHub");
                 options.Events.OnTicketReceived = ctx => OAuthPrincipalReplacer.ReplaceWithAppPrincipalAsync(ctx, "github");
+                options.Events.OnAccessDenied = ctx =>
+                {
+                    if (AccountLinkAuthProperties.TryReturnAppError(ctx.Response, ctx.Properties, "cancelled"))
+                        ctx.HandleResponse();
+                    return Task.CompletedTask;
+                };
+                options.Events.OnRemoteFailure = ctx =>
+                {
+                    if (AccountLinkAuthProperties.TryReturnAppError(ctx.Response, ctx.Properties, "provider_error"))
+                        ctx.HandleResponse();
+                    return Task.CompletedTask;
+                };
             });
         }
 
