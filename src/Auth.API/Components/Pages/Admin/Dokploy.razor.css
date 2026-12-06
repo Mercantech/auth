@@ -1,0 +1,78 @@
+.dokploy-admin .merc-dokploy__header {
+    align-items: flex-end;
+    margin-bottom: 0;
+}
+.dokploy-admin .merc-dokploy__brand { min-width: min(100%, 22rem); }
+.dokploy-admin .merc-dokploy__brand p {
+    margin: 0;
+    max-width: 53ch;
+    color: var(--shell-muted);
+}
+.dokploy-admin .merc-panel { padding: clamp(1rem, 3vw, 1.5rem); }
+.dokploy-admin h2 { margin: 0 0 .45rem; }
+.dokploy-sync,
+.dokploy-sync__content,
+.dokploy-accounts__header {
+    display: flex;
+    align-items: center;
+    gap: .75rem 1rem;
+}
+.dokploy-sync, .dokploy-accounts__header {
+    justify-content: space-between;
+    flex-wrap: wrap;
+}
+.dokploy-sync__content { min-width: 0; }
+.dokploy-sync__logo {
+    flex: none;
+    width: 2rem;
+    height: auto;
+}
+.dokploy-sync p { margin: 0; }
+.dokploy-accounts__header { margin-bottom: .85rem; }
+.dokploy-accounts__filter {
+    display: grid;
+    gap: .25rem;
+    width: min(100%, 18rem);
+    color: var(--shell-muted);
+    font-weight: 650;
+    font-size: .85rem;
+}
+.dokploy-admin :is(.merc-dokploy__pending-list, .merc-dokploy__grid) {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: .8rem;
+}
+.dokploy-admin .merc-dokploy__pending-card {
+    min-width: 0;
+    background: var(--merc-card);
+    border-color: var(--shell-rule);
+    border-radius: var(--shell-radius);
+    overflow-wrap: anywhere;
+}
+.dokploy-admin .merc-dokploy__pending-card:only-child { max-width: 40rem; }
+.dokploy-admin :is(.merc-dokploy__approve-block, .merc-dokploy__caps) { min-width: 0; }
+.dokploy-admin .merc-dokploy__field-label {
+    float: none;
+    width: auto;
+    font-size: .86rem;
+    text-transform: none;
+    letter-spacing: normal;
+}
+.dokploy-admin .merc-dokploy__caps-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+}
+.dokploy-admin .merc-dokploy__dropdown-panel {
+    position: static;
+    margin-top: .35rem;
+    border: 1px solid var(--shell-rule);
+    box-shadow: none;
+}
+.dokploy-admin .merc-dokploy__chips li { min-width: 0; }
+.dokploy-admin .merc-dokploy__chip { min-height: 2rem; overflow-wrap: anywhere; }
+.dokploy-admin .merc-dokploy__card-top { flex-wrap: wrap; }
+.dokploy-admin .merc-dokploy__card-top > div { min-width: 0; overflow-wrap: anywhere; }
+.dokploy-admin .merc-dokploy__card-actions { flex-wrap: wrap; }
+.dokploy-admin .merc-check input { flex: 0 0 auto; accent-color: var(--shell-primary); }
+
+@media (max-width: 32rem) {
+    .dokploy-admin .merc-dokploy__card-actions > .merc-btn { flex: 1 1 auto; }
+}

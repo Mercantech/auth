@@ -1,32 +1,177 @@
-.client-finder {
-    display: grid;
-    gap: .35rem;
+.merc-clients {
+    container: client-page / inline-size;
+}
+
+.client-header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .45rem;
+}
+
+.merc-page.merc-clients .merc-clients__layout {
+    grid-template-columns: minmax(13rem, 17rem) minmax(0, 1fr);
+    gap: clamp(.85rem, 2vw, 1.4rem);
+    align-items: start;
+}
+.merc-page.merc-clients .merc-clients__sidebar,
+.merc-page.merc-clients .merc-clients__canvas {
+    min-width: 0;
+    border: 1px solid var(--shell-rule);
+    border-radius: var(--shell-radius);
+    background: var(--shell-surface);
+    box-shadow: none;
+}
+.merc-page.merc-clients .merc-clients__sidebar { padding: .8rem; backdrop-filter: none; }
+.merc-page.merc-clients .merc-clients__canvas {
+    min-height: initial;
+    padding: clamp(.9rem, 2vw, 1.45rem);
+    overflow-wrap: anywhere;
+}
+.merc-clients__main { container: client-editor / inline-size; }
+.client-index { display: grid; gap: .45rem; }
+.client-index-toggle { display: none; }
+.client-finder { display: grid; gap: .35rem; font-size: .86rem; font-weight: 700; }
+.client-match-count, .client-index-total { color: var(--shell-muted); font-size: .8rem; }
+
+.merc-page.merc-clients .merc-clients__list {
+    max-height: max(20rem, 64vh);
+    overflow-y: auto;
+    gap: .15rem;
+    padding: .2rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--shell-rule) transparent;
+}
+.merc-page.merc-clients .merc-clients__item {
+    padding: .65rem .7rem;
+    border: 1px solid transparent;
+    border-radius: .35rem;
+    background: transparent;
+    overflow-wrap: anywhere;
+}
+.merc-page.merc-clients .merc-clients__item:hover {
+    background: color-mix(in srgb, var(--shell-primary) 5%, var(--shell-surface));
+    border-color: var(--shell-rule);
+}
+.merc-page.merc-clients .merc-clients__item--active {
+    background: color-mix(in srgb, var(--shell-primary) 8%, var(--shell-surface));
+    border-color: color-mix(in srgb, var(--shell-primary) 30%, var(--shell-surface));
+    box-shadow: inset 3px 0 var(--shell-primary);
+}
+.merc-clients__item-id code, .merc-clients__canvas code { color: var(--shell-link); }
+.merc-clients__item-badges .merc-badge { border: 0; text-transform: none; letter-spacing: 0; font-size: .73rem; }
+.merc-clients__detail-badges { justify-content: start; }
+
+.merc-page.merc-clients .merc-tabs { gap: .25rem; border-bottom-color: var(--shell-rule); }
+.merc-page.merc-clients .merc-tabs__btn {
+    min-height: 2.7rem;
+    padding: .5rem .65rem;
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: .87rem;
+}
+.merc-page.merc-clients .merc-tabs__btn--active {
+    background: color-mix(in srgb, var(--shell-primary) 7%, var(--shell-surface));
+    color: var(--shell-link);
+    border-bottom-color: var(--shell-primary);
+}
+.merc-clients .merc-tabs__count { margin-left: .1rem; }
+.merc-clients .merc-panel__head h2 { font-size: clamp(1.25rem, 2.5vw, 1.7rem); }
+
+.client-setting-group {
+    border-block-start: 1px solid var(--shell-rule);
+}
+.client-setting-group > summary {
+    padding: .8rem 0;
+    color: var(--shell-link);
+    font-size: .91rem;
     font-weight: 700;
-    font-size: .85rem;
+    cursor: pointer;
+}
+.client-setting-group > summary:hover { text-decoration: underline; }
+.client-setting-group__body { padding-bottom: .85rem; }
+.client-setting-group__body > :last-child { margin-bottom: 0; }
+.client-setting-group--danger { margin-top: 1.25rem; }
+.client-setting-group--danger > summary { color: #843e2d; }
+.merc-clients .merc-secret-box { margin-bottom: 1.25rem; }
+.merc-secret-box__row { flex-wrap: wrap; }
+.merc-secret-box__row .merc-input { min-width: min(100%, 12rem); }
+.merc-clients :is(button, summary):focus-visible {
+    outline: 3px solid var(--shell-link);
+    outline-offset: 2px;
+}
+.merc-clients__users-table th,
+.merc-clients__users-table td { overflow-wrap: anywhere; }
+
+@container client-page (max-width: 51rem) {
+    .merc-page.merc-clients .merc-clients__layout { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+    .merc-page.merc-clients .merc-clients__sidebar { padding: .3rem; gap: 0; }
+    .client-index-toggle {
+        display: flex;
+        align-items: center;
+        gap: .6rem;
+        width: 100%;
+        min-height: 2.7rem;
+        padding: .5rem .65rem;
+        border: 0;
+        border-radius: .25rem;
+        background: transparent;
+        color: var(--shell-link);
+        text-align: left;
+        font-weight: 700;
+    }
+    .client-index-total { margin-left: auto; font-weight: 500; }
+    .client-index-chevron {
+        flex: none;
+        width: .56rem;
+        height: .56rem;
+        margin: -.25rem .25rem 0 0;
+        border: solid currentColor;
+        border-width: 0 2px 2px 0;
+        transform: rotate(45deg);
+    }
+    .client-index-toggle[aria-expanded="true"] .client-index-chevron { margin-top: .25rem; transform: rotate(225deg); }
+    .client-index { display: none; }
+    .client-index--open { display: grid; padding: .4rem; }
+    .merc-page.merc-clients .merc-clients__list { max-height: min(20rem, 45vh); }
 }
 
-.client-match-count {
-    color: var(--merc-muted);
-    font-size: .8rem;
-}
-
-.merc-secret-box {
-    margin-bottom: 1.25rem;
-}
-
-@media (max-width: 768px) {
-    .merc-page.merc-clients .merc-clients__list {
-        max-height: 12rem;
-        overflow-y: auto;
-        padding: .2rem;
-        scrollbar-width: thin;
+@container client-editor (max-width: 35rem) {
+    .merc-clients__canvas .merc-form-grid,
+    .merc-clients__canvas .merc-choice-grid { grid-template-columns: minmax(0, 1fr); }
+    .merc-clients__canvas .merc-fieldset { min-width: 0; }
+    .merc-page.merc-clients .merc-tabs__btn { padding-inline: .5rem; }
+    .merc-page.merc-clients .merc-tabs { border-bottom: 0; gap: .25rem; }
+    .merc-page.merc-clients .merc-tabs__btn--active { border-radius: .25rem; }
+    .merc-clients__canvas .merc-input-row { flex-wrap: wrap; }
+    .merc-clients__canvas .merc-input-row .merc-input { flex: 1 1 12rem; min-width: 0; }
+    .merc-clients__canvas .merc-uri-list__row { flex-wrap: wrap; }
+    .merc-clients__canvas .merc-chip { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+    .merc-clients__users-table-wrap { overflow: visible; }
+    .merc-clients__users-table,
+    .merc-clients__users-table tbody { display: block; }
+    .merc-clients__users-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        overflow: hidden;
+        clip-path: inset(50%);
     }
-
-    .merc-clients__layout {
-        grid-template-columns: minmax(0, 1fr);
+    .merc-clients__users-table tr { display: grid; gap: .2rem; padding: .65rem; }
+    .merc-clients__users-table tr + tr { border-top: 1px solid var(--shell-rule); }
+    .merc-clients__users-table td {
+        display: grid;
+        grid-template-columns: minmax(4rem, .7fr) minmax(0, 1.5fr);
+        align-items: baseline;
+        gap: .3rem;
+        padding: .1rem 0;
+        border: 0;
+        background: transparent;
+        font-size: .82rem;
     }
-
-    .merc-secret-box__row {
-        flex-wrap: wrap;
-    }
+    .merc-clients__users-table td[data-label]::before { content: attr(data-label); font-weight: 650; color: var(--shell-muted); }
+    .merc-clients__users-table .merc-clients__user-id { grid-column: 2; }
+    .merc-clients__users-table td.client-user-tag { display: block; }
+    .client-user-tag:empty { display: none; }
 }

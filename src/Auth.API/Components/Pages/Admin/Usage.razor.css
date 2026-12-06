@@ -1,0 +1,52 @@
+.merc-usage { --usage-rule: color-mix(in srgb, var(--merc-muted) 24%, var(--merc-card)); min-width: 0; }
+.merc-usage h1 { margin-bottom: .4rem; }
+.merc-usage h2 { margin: 0; font: 750 1.16rem/1.3 var(--merc-font-display); letter-spacing: -.03em; scroll-margin-block-start: 7rem; }
+.merc-usage__header-actions { align-items: flex-end; }
+.usage-filter { display: grid; gap: .25rem; font-size: .82rem; font-weight: 700; color: var(--merc-muted); }
+.usage-filter select, .usage-button {
+    min-height: 2.6rem; padding: .45rem .75rem; border: 1px solid var(--usage-rule); border-radius: .35rem;
+    color: var(--merc-ink); background: var(--merc-card); font: inherit; font-size: .9rem;
+}
+.usage-button { font-weight: 650; }
+.usage-button:hover:not(:disabled) { border-color: var(--merc-accent); }
+.usage-button:disabled { opacity: .58; }
+.usage-overview { padding: clamp(1.05rem, 3vw, 1.7rem); border-radius: .55rem; background: var(--merc-accent-hover); color: #fff; }
+.usage-overview h2 { color: #fff; font-size: 1.02rem; }
+.usage-metrics { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .9rem; margin: 1.1rem 0 0; }
+.usage-metrics > div { min-width: 0; padding-inline-start: .9rem; border-inline-start: 2px solid #d88c68; }
+.usage-metrics dt { color: #e4efee; font-size: .88rem; font-weight: 550; line-height: 1.35; }
+.usage-metrics dd { margin: .25rem 0 0; color: white; font: 750 clamp(1.75rem,4vw,2.7rem)/1.1 var(--merc-font-display); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.usage-links, .usage-pager { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; }
+.usage-links { margin: .7rem 0; }
+.usage-links a { padding-block: .45rem; color: var(--merc-accent-hover); font-size: .88rem; font-weight: 650; text-underline-offset: .22em; }
+.usage-pager { justify-content: flex-end; margin-top: .8rem; font-size: .86rem; }
+.usage-caption { margin: .3rem 0 0; color: var(--merc-muted); font-size: .9rem; }
+.merc-usage .merc-panel { border: 1px solid var(--usage-rule); border-radius: .5rem; box-shadow: none; }
+.usage-breakdown { margin-bottom: .9rem; }
+.merc-usage .merc-users__stat-card-heading { flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.merc-usage .merc-users__provider-row { flex-wrap: wrap; gap: .1rem .7rem; }
+.merc-usage .merc-users__provider-row strong, .merc-usage .merc-users__oauth-name strong { font-size: .88rem; }
+.merc-usage .merc-users__provider-row > span, .merc-usage .merc-users__oauth-users, .merc-usage .merc-users__oauth-name code,
+.merc-usage .merc-users__oauth-events > span, .merc-usage .merc-users__stat-total { font-size: .78rem; }
+.merc-usage .merc-users__oauth-name :is(strong,code) { white-space: normal; overflow-wrap: anywhere; }
+.merc-usage__event-type { font-size: .86rem; }
+.merc-usage .merc-usage__table { width: 100%; margin: 0; border: 0; box-shadow: none; }
+.merc-usage .merc-usage__table :is(th,td) { padding: .55rem .6rem; font-size: .85rem; }
+.merc-usage .merc-usage__event-badge, .merc-usage .merc-usage__provider-inline, .merc-usage .merc-usage__login-method { font-size: .8rem; }
+.merc-usage .merc-usage__table-wrap:focus-visible { outline: 2px solid var(--merc-accent); outline-offset: 3px; }
+@media (max-width: 42rem) {
+    .usage-metrics { gap: .5rem; }
+    .usage-metrics > div { padding-inline-start: .5rem; }
+    .usage-metrics dt { font-size: .8rem; }
+    .usage-pager { justify-content: space-between; gap: .3rem; }
+    .merc-usage .merc-usage__table { display: block; min-width: 0; }
+    .merc-usage__table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .merc-usage__table tbody { display: block; }
+    .merc-usage__table tr {
+        display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .5rem 1rem; padding: .85rem 0;
+        border-top: 1px solid var(--usage-rule);
+    }
+    .merc-usage .merc-usage__table td { display: block; min-width: 0; padding: 0; border: 0; background: transparent; overflow-wrap: anywhere; }
+    .merc-usage__table td::before { content: attr(data-label); display: block; margin-bottom: .15rem; color: var(--merc-muted); font-size: .76rem; font-weight: 650; }
+    .merc-usage .merc-usage__event-badge, .merc-usage .merc-usage__provider-inline { white-space: normal; }
+}

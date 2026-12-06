@@ -1,26 +1,29 @@
 @page "/Admin/Usage"
-@attribute [Authorize(Roles = "Admin")]
+@attribute [Authorize(Roles = "Admin", Policy = MfaPolicies.FullSession)]
 @inject IDbContextFactory<AuthDbContext> DbFactory
 @using Auth.API.Models.Entities
 @using Auth.API.Services
 @using Microsoft.EntityFrameworkCore
 
-<PageTitle>Auth-brug (admin)</PageTitle>
+<PageTitle>Brugsstatistik · Mercantec Auth</PageTitle>
 
 <div class="merc-page merc-usage">
     <header class="merc-usage__header">
         <div>
-            <h1>Auth-brug</h1>
-            <p class="merc-usage__lead">
-                Overblik over login-providers, OAuth-klienter og hændelser på tværs af auth-platformen.
-                Statistikken dækker de seneste 30 dage, mens klienttallene er akkumulerede.
-            </p>
+            <h1>Brugsstatistik</h1>
+            <p class="merc-usage__lead">Se, hvordan brugerne logger ind, og hvilke apps der bruger Mercantec Auth.</p>
         </div>
         <div class="merc-usage__header-actions">
-            <button type="button" class="merc-btn merc-btn--ghost" @onclick="ReloadAsync" disabled="@_isRefreshing">
-                @(_isRefreshing ? "Opdaterer…" : "↻ Opdatér")
+            <label class="usage-filter">Periode
+                <select @bind="_periodDays" @bind:after="ReloadAsync" disabled="@_isRefreshing">
+                    <option value="7">Seneste 7 dage</option>
+                    <option value="30">Seneste 30 dage</option>
+                    <option value="90">Seneste 90 dage</option>
+                </select>
+            </label>
+            <button type="button" class="usage-button" @onclick="ReloadAsync" disabled="@_isRefreshing">
+                @(_isRefreshing ? "Opdaterer…" : "Opdatér")
             </button>
-            <a class="merc-btn merc-btn--ghost" href="/Admin/Users">← Brugere</a>
         </div>
     </header>
 
@@ -28,46 +31,46 @@
     {
         <div class="merc-alert merc-alert--error" role="alert">
             <p><strong>Kunne ikke hente brugsdata.</strong> @_error</p>
-            <p class="merc-hint">Tjek at migration <code>AuthUsageTracking</code> er kørt mod databasen. Brugerlisten kan stadig vise klienter fra <code>UserClientUsages</code>.</p>
-            <button type="button" class="merc-btn merc-btn--ghost" @onclick="RetryAsync">Prøv igen</button>
+            <p class="merc-hint">Tjek at migration <code>AuthUsageTracking</code> er kørt mod databasen. <a href="/Admin/Users">Brugerlisten</a> kan stadig vise klienter fra <code>UserClientUsages</code>.</p>
+            <button type="button" class="usage-button" @onclick="ReloadAsync" disabled="@_isRefreshing">Prøv igen</button>
         </div>
     }
     else if (_summary is null)
     {
-        <p class="merc-usage__loading">Henter…</p>
+        <p class="merc-usage__loading" role="status">Henter brugsstatistik…</p>
     }
     else
     {
         var totalProviderLogins = _summary.ByProvider.Sum(p => p.LoginCount);
 
-        <section class="merc-panel merc-usage__summary" aria-label="Nøgletal">
-            <div><strong>@_summary.ActiveUsers30</strong><span>aktive brugere</span></div>
-            <div><strong>@_summary.TotalEvents30</strong><span>hændelser</span></div>
-            <div><strong>@_summary.ByProvider.Sum(p => p.LoginCount)</strong><span>provider-logins</span></div>
-            <div><strong>@_summary.ByClient.Count</strong><span>OAuth-klienter</span></div>
-            <span class="merc-usage__summary-period">Seneste 30 dage*</span>
+        <section class="usage-overview" aria-labelledby="usage-stats-heading" aria-busy="@_isRefreshing.ToString().ToLowerInvariant()">
+            <h2 id="usage-stats-heading">Seneste @_summary.PeriodDays dage</h2>
+            <dl class="usage-metrics">
+                <div><dt>Aktive brugere</dt><dd>@_summary.ActiveUsers</dd></div>
+                <div><dt>Logins</dt><dd>@totalProviderLogins</dd></div>
+                <div><dt>Hændelser</dt><dd>@_summary.TotalEvents</dd></div>
+            </dl>
         </section>
 
-        <section class="merc-users__stats" aria-labelledby="usage-stats-heading">
-            <div class="merc-users__stats-heading">
-                <div>
-                    <h2 id="usage-stats-heading">Statistik</h2>
-                    <p>*OAuth-klienternes aktivitet er akkumuleret; øvrige tal dækker de seneste 30 dage.</p>
-                </div>
-            </div>
+        <nav class="usage-links" aria-label="Afsnit i brugsstatistikken">
+            <a href="/Admin/Usage#providers-heading">Loginmetoder</a>
+            <a href="/Admin/Usage#events-type-heading">Hændelsestyper</a>
+            <a href="/Admin/Usage#clients-heading">OAuth-klienter</a>
+            <a href="/Admin/Usage#recent-heading">Hændelseslog</a>
+        </nav>
+        <div class="usage-breakdown">
             <div class="merc-users__stats-grid">
             <article class="merc-panel merc-users__stat-card" aria-labelledby="providers-heading">
                 <header class="merc-users__stat-card-heading">
                     <div>
-                        <span class="merc-users__stat-eyebrow">Login</span>
-                        <h3 id="providers-heading">Providers</h3>
+                        <h2 id="providers-heading">Loginmetoder</h2>
                     </div>
                     <span class="merc-users__stat-total">@totalProviderLogins logins</span>
                 </header>
 
                 @if (_summary.ByProvider.Count == 0)
                 {
-                    <p class="merc-hint">Ingen provider-logins i perioden.</p>
+                    <p class="merc-hint">Ingen registrerede login i perioden.</p>
                 }
                 else
                 {
@@ -96,10 +99,8 @@
             <article class="merc-panel merc-users__stat-card" aria-labelledby="events-type-heading">
                 <header class="merc-users__stat-card-heading">
                     <div>
-                        <span class="merc-users__stat-eyebrow">Aktivitet</span>
-                        <h3 id="events-type-heading">Hændelsestyper</h3>
+                        <h2 id="events-type-heading">Hændelsestyper</h2>
                     </div>
-                    <span class="merc-users__stat-total">30 dage</span>
                 </header>
 
                 @if (_summary.ByEventType.Count == 0)
@@ -120,13 +121,13 @@
                 }
             </article>
             </div>
-        </section>
+        </div>
 
         <section class="merc-panel merc-users__stat-card merc-usage__oauth-panel" aria-labelledby="clients-heading">
             <header class="merc-users__stat-card-heading">
                 <div>
-                    <span class="merc-users__stat-eyebrow">Apps</span>
-                    <h3 id="clients-heading">OAuth-klienter</h3>
+                    <h2 id="clients-heading">OAuth-klienter</h2>
+                    <p class="usage-caption">Samlet aktivitet for hele registreringsperioden.</p>
                 </div>
                 <span class="merc-users__stat-total">@_summary.ByClient.Count @(_summary.ByClient.Count == 1 ? "klient" : "klienter")</span>
             </header>
@@ -166,13 +167,27 @@
         <section class="merc-panel merc-users__stat-card merc-usage__recent" aria-labelledby="recent-heading">
             <header class="merc-users__stat-card-heading">
                 <div>
-                    <span class="merc-users__stat-eyebrow">Live spor</span>
-                    <h3 id="recent-heading">Seneste hændelser</h3>
+                    <h2 id="recent-heading">Hændelseslog</h2>
+                    <p class="usage-caption">De op til 80 nyeste hændelser i perioden. Tiderne er danske.</p>
                 </div>
-                <span class="merc-users__stat-total">Seneste @_summary.RecentEvents.Count</span>
+                <label class="usage-filter">Hændelsestype
+                    <select @bind="_eventType" @bind:after="ReloadAsync" disabled="@_isRefreshing">
+                        <option value="">Alle typer</option>
+                        @foreach (var type in _summary.ByEventType)
+                        {
+                            <option value="@type.EventType">@EventTypeLabel(type.EventType)</option>
+                        }
+                    </select>
+                </label>
             </header>
-            <div class="merc-usage__table-wrap">
-                <table class="table table-sm merc-usage__table merc-usage__table--events">
+            @if (_summary.RecentEvents.Count == 0)
+            {
+                <p class="merc-hint">Ingen hændelser i perioden.</p>
+            }
+            else
+            {
+            <div class="merc-usage__table-wrap" role="region" aria-labelledby="recent-heading" tabindex="0">
+                <table class="table table-sm merc-usage__table merc-usage__table--events" aria-labelledby="recent-heading" role="table">
                     <thead>
                     <tr>
                         <th>Tid</th>
@@ -184,14 +199,14 @@
                     </tr>
                     </thead>
                     <tbody>
-                    @foreach (var e in _summary.RecentEvents)
+                    @foreach (var e in _summary.RecentEvents.Skip(_eventPage * PageSize).Take(PageSize))
                     {
                         <tr>
-                            <td>@FormatLocal(e.CreatedAtUtc)</td>
-                            <td><span class="merc-usage__event-badge merc-usage__event-badge--@EventTypeCategory(e.EventType)">@EventTypeLabel(e.EventType)</span></td>
-                            <td>@(e.UserId is { } uid ? ShortId(uid) : "System")</td>
-                            <td>@ClientLabel(e.ClientId)</td>
-                            <td>
+                            <td data-label="Tid">@FormatLocal(e.CreatedAtUtc)</td>
+                            <td data-label="Type"><span class="merc-usage__event-badge merc-usage__event-badge--@EventTypeCategory(e.EventType)">@EventTypeLabel(e.EventType)</span></td>
+                            <td data-label="Bruger"><span title="@e.UserId">@(e.UserId is { } uid ? ShortId(uid) : "System")</span></td>
+                            <td data-label="Klient">@ClientLabel(e.ClientId, _clientNames)</td>
+                            <td data-label="Udbyder">
                                 @if (EventProviderKey(e) is { } providerKey)
                                 {
                                     <span class="merc-usage__provider-inline">
@@ -206,12 +221,21 @@
                                     <span>—</span>
                                 }
                             </td>
-                            <td><code class="merc-usage__login-method">@(e.LoginMethod ?? "—")</code></td>
+                            <td data-label="Login"><code class="merc-usage__login-method">@(e.LoginMethod ?? "—")</code></td>
                         </tr>
                     }
                     </tbody>
                 </table>
             </div>
+            @if (_summary.RecentEvents.Count > PageSize)
+            {
+                <nav class="usage-pager" aria-label="Sider i hændelsesloggen">
+                    <button class="usage-button" disabled="@(_eventPage == 0)" @onclick="() => _eventPage--">Forrige</button>
+                    <span role="status">Side @(_eventPage + 1) af @((_summary.RecentEvents.Count + PageSize - 1) / PageSize)</span>
+                    <button class="usage-button" disabled="@((_eventPage + 1) * PageSize >= _summary.RecentEvents.Count)" @onclick="() => _eventPage++">Næste</button>
+                </nav>
+            }
+            }
         </section>
     }
 </div>
@@ -220,6 +244,11 @@
     private UsageSummaryVm? _summary;
     private string? _error;
     private bool _isRefreshing;
+    private int _loadVersion;
+    private int _periodDays = 30;
+    private string _eventType = "";
+    private const int PageSize = 12;
+    private int _eventPage;
     private IReadOnlyDictionary<string, string> _clientNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
     private static readonly TimeZoneInfo DanishTz = TimeZoneInfo.FindSystemTimeZoneById(
@@ -227,71 +256,64 @@
 
     protected override Task OnInitializedAsync() => ReloadAsync();
 
-    private Task RetryAsync()
-    {
-        _error = null;
-        _summary = null;
-        return ReloadAsync();
-    }
-
     private async Task ReloadAsync()
     {
-        if (_isRefreshing)
-            return;
-
+        var version = ++_loadVersion;
+        var periodDays = _periodDays;
+        var eventType = _eventType;
         _isRefreshing = true;
         try
         {
             await using var db = await DbFactory.CreateDbContextAsync();
-            var since30 = DateTime.UtcNow.AddDays(-30);
+            var since = DateTime.UtcNow.AddDays(-periodDays);
 
-            _clientNames = await db.ClientApps
+            var clientNames = await db.ClientApps
                 .AsNoTracking()
                 .ToDictionaryAsync(c => c.ClientId, c => c.Name, StringComparer.OrdinalIgnoreCase);
 
-            var clientRows = await db.UserClientUsages.AsNoTracking().ToListAsync();
-            var byClient = clientRows
+            var clientRows = await db.UserClientUsages.AsNoTracking()
                 .GroupBy(u => u.ClientId)
-                .Select(g => new ClientAgg(
-                    g.Key,
-                    ClientLabel(g.Key),
-                    g.Count(),
-                    g.Sum(x => x.AuthorizeCount),
-                    g.Sum(x => x.TokenExchangeCount),
-                    g.Sum(x => x.RefreshCount),
-                    g.Max(x => x.LastSeenAtUtc)))
+                .Select(g => new
+                {
+                    ClientId = g.Key,
+                    Users = g.Count(),
+                    Authorizes = g.Sum(x => x.AuthorizeCount),
+                    Tokens = g.Sum(x => x.TokenExchangeCount),
+                    Refreshes = g.Sum(x => x.RefreshCount),
+                    LastSeenAtUtc = g.Max(x => x.LastSeenAtUtc),
+                })
                 .OrderByDescending(x => x.LastSeenAtUtc)
-                .ToList();
-
-            var events30 = await db.AuthUsageEvents
-                .AsNoTracking()
-                .Where(e => e.CreatedAtUtc >= since30)
                 .ToListAsync();
+            var byClient = clientRows.Select(c => new ClientAgg(c.ClientId, ClientLabel(c.ClientId, clientNames), c.Users,
+                c.Authorizes, c.Tokens, c.Refreshes, c.LastSeenAtUtc)).ToList();
 
-            var byEventType = events30
+            var events = db.AuthUsageEvents.AsNoTracking().Where(e => e.CreatedAtUtc >= since);
+            var typeCounts = await events
                 .GroupBy(e => e.EventType)
-                .Select(g => new EventTypeAgg(g.Key, g.Count()))
+                .Select(g => new { EventType = g.Key, Count = g.Count() })
                 .OrderByDescending(x => x.Count)
-                .ToList();
+                .ToListAsync();
+            var byEventType = typeCounts.Select(t => new EventTypeAgg(t.EventType, t.Count)).ToList();
 
-            var byProvider = events30
-                .Select(e => new ProviderEvent(
-                    ProviderKeyForStats(e.EventType, e.Provider),
-                    e.UserId))
-                .Where(e => e.Key is not null)
-                .GroupBy(e => e.Key!, StringComparer.OrdinalIgnoreCase)
-                .Select(g => new ProviderAgg(
-                    g.Key,
-                    ProviderLabel(g.Key),
-                    g.Count(),
-                    g.Where(e => e.UserId is not null).Select(e => e.UserId!.Value).Distinct().Count()))
+            var loginCounts = await events
+                .Where(e => e.EventType == AuthUsageEventTypes.PasswordLogin || e.EventType == AuthUsageEventTypes.PasskeyAuth
+                    || (e.EventType == AuthUsageEventTypes.ProviderLogin && !string.IsNullOrWhiteSpace(e.Provider)))
+                .GroupBy(e => e.EventType == AuthUsageEventTypes.PasswordLogin ? "password" :
+                    e.EventType == AuthUsageEventTypes.PasskeyAuth ? "passkey" : e.Provider!.Trim().ToLower())
+                .Select(g => new { Key = g.Key, Count = g.Count(), Users = g.Where(e => e.UserId.HasValue).Select(e => e.UserId).Distinct().Count() })
+                .ToListAsync();
+            var byProvider = loginCounts
+                .Select(g => new ProviderAgg(g.Key, ProviderLabel(g.Key), g.Count, g.Users))
                 .OrderByDescending(p => p.LoginCount)
                 .ThenBy(p => p.Label, StringComparer.CurrentCultureIgnoreCase)
                 .ToList();
 
-            var recent = await db.AuthUsageEvents
-                .AsNoTracking()
+            if (!byEventType.Any(t => t.EventType == eventType))
+                eventType = "";
+            var recentQuery = string.IsNullOrEmpty(eventType) ? events : events.Where(e => e.EventType == eventType);
+            var recent = await recentQuery
                 .OrderByDescending(e => e.CreatedAtUtc)
+                .ThenByDescending(e => e.Id)
                 .Take(80)
                 .Select(e => new EventVm(
                     e.CreatedAtUtc,
@@ -302,40 +324,46 @@
                     e.LoginMethod))
                 .ToListAsync();
 
-            var activeUsers = events30
-                .Where(e => e.UserId is not null)
-                .Select(e => e.UserId!.Value)
+            var activeUsers = await events
+                .Where(e => e.UserId.HasValue)
+                .Select(e => e.UserId)
                 .Distinct()
-                .Count();
+                .CountAsync();
 
+            if (version != _loadVersion) return;
+            _clientNames = clientNames;
+            _eventType = eventType;
+            _eventPage = 0;
             _summary = new UsageSummaryVm(
                 byClient,
                 byProvider,
                 byEventType,
                 recent,
                 activeUsers,
-                events30.Count);
+                byEventType.Sum(t => t.Count),
+                periodDays);
             _error = null;
         }
         catch (Exception ex)
         {
+            if (version != _loadVersion) return;
             _summary = null;
             _error = ex.InnerException?.Message ?? ex.Message;
         }
         finally
         {
-            _isRefreshing = false;
+            if (version == _loadVersion) _isRefreshing = false;
         }
     }
 
     private static string ShortId(Guid id) => id.ToString()[..8] + "…";
 
-    private string ClientLabel(string? clientId)
+    private static string ClientLabel(string? clientId, IReadOnlyDictionary<string, string> names)
     {
         if (string.IsNullOrWhiteSpace(clientId))
             return "—";
 
-        return _clientNames.TryGetValue(clientId, out var name) && !string.IsNullOrWhiteSpace(name)
+        return names.TryGetValue(clientId, out var name) && !string.IsNullOrWhiteSpace(name)
             ? name
             : clientId;
     }
@@ -434,8 +462,9 @@
         IReadOnlyList<ProviderAgg> ByProvider,
         IReadOnlyList<EventTypeAgg> ByEventType,
         IReadOnlyList<EventVm> RecentEvents,
-        int ActiveUsers30,
-        int TotalEvents30);
+        int ActiveUsers,
+        int TotalEvents,
+        int PeriodDays);
 
     private sealed record ClientAgg(
         string ClientId,
@@ -445,8 +474,6 @@
         int TotalTokenExchanges,
         int TotalRefreshes,
         DateTime LastSeenAtUtc);
-
-    private sealed record ProviderEvent(string? Key, Guid? UserId);
 
     private sealed record ProviderAgg(string Key, string Label, int LoginCount, int DistinctUsers);
 

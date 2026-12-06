@@ -1,5 +1,5 @@
 @page "/Admin/Dokploy"
-@attribute [Authorize(Roles = "Admin")]
+@attribute [Authorize(Roles = "Admin", Policy = MfaPolicies.FullSession)]
 @using System.Security.Claims
 @using Auth.API.Models.Entities
 @using Auth.API.Options
@@ -16,21 +16,15 @@
 
 <PageTitle>Dokploy (admin)</PageTitle>
 
-<div class="merc-page merc-dokploy">
+<div class="merc-page merc-dokploy dokploy-admin">
     <header class="merc-users__header merc-dokploy__header">
         <div class="merc-dokploy__brand">
             <div>
-                <h1 class="merc-dokploy__title">
-                    <img class="merc-dokploy__logo" src="/brand/dokploy-logo.png" alt="Dokploy" width="200" height="170" />
-                </h1>
+                <h1>Dokploy</h1>
+                <p>Behandl adgangsanmodninger, og administrér brugernes projekter og rettigheder.</p>
             </div>
         </div>
-        <div class="merc-dokploy__header-actions">
-            <a class="merc-btn merc-btn--ghost" href="/dokploy">Brugerside</a>
-            <button type="button" class="merc-btn merc-btn--primary" @onclick="SyncNowAsync" disabled="@(_busy || !_enabled)">
-                @(_busy ? "Synker…" : "Sync nu")
-            </button>
-        </div>
+        <a class="merc-btn merc-btn--ghost" href="/dokploy">Åbn brugersiden</a>
     </header>
 
     @if (!string.IsNullOrWhiteSpace(_status))
@@ -40,30 +34,35 @@
         </div>
     }
 
-    @if (!_enabled)
-    {
-        <p class="merc-hint merc-hint--block">Dokploy er ikke aktiveret.</p>
-    }
-    else if (_lastResult is not null)
-    {
-        <p class="merc-hint merc-hint--block">
-            Sidste sync: @_lastResult.Pushed pushet, @_lastResult.Pulled hentet
-            @if (_lastResult.Errors > 0)
-            {
-                <text>, @_lastResult.Errors fejl</text>
-            }
-            (@_lastResult.RanAtUtc.LocalDateTime.ToString("g"))
-        </p>
-    }
+    <section class="merc-panel dokploy-sync" aria-labelledby="sync-heading">
+        <div class="dokploy-sync__content">
+            <img class="dokploy-sync__logo" src="/brand/dokploy-logo.png" alt="" width="72" height="61" />
+            <div>
+                <h2 id="sync-heading" class="merc-users__panel-title">Synkronisering</h2>
+                @if (!_enabled)
+                {
+                    <p class="merc-hint merc-hint--block">Dokploy-integrationen er slået fra.</p>
+                }
+                else if (_lastResult is not null)
+                {
+                    <p class="merc-hint merc-hint--block" role="status">
+                        Seneste kørsel @_lastResult.RanAtUtc.LocalDateTime.ToString("g").
+                        @_lastResult.Pushed sendt, @_lastResult.Pulled hentet, @_lastResult.Errors fejl.
+                    </p>
+                }
+                else
+                {
+                    <p class="merc-hint merc-hint--block">Opdatér projektadgang mellem Auth og Dokploy.</p>
+                }
+            </div>
+        </div>
+        <button type="button" class="merc-btn merc-btn--primary" @onclick="SyncNowAsync" disabled="@(_busy || !_enabled)">
+            @(_busy ? "Arbejder…" : "Synkronisér nu")
+        </button>
+    </section>
 
     <section class="merc-panel" aria-labelledby="pending-heading">
-        <h2 id="pending-heading" class="merc-users__panel-title">
-            Afventende anmodninger
-            @if (_pending is { Count: > 0 })
-            {
-                <span class="merc-badge">@_pending.Count</span>
-            }
-        </h2>
+        <h2 id="pending-heading" class="merc-users__panel-title">Afventende anmodninger</h2>
         @if (_pending is null)
         {
             <p class="merc-users__loading">Henter…</p>
@@ -78,7 +77,7 @@
                 @foreach (var req in _pending)
                 {
                     var draft = GetOrCreateDraft(req);
-                    <article class="merc-dokploy__pending-card">
+                    <article class="merc-dokploy__pending-card" @key="req.Id">
                         <div class="merc-dokploy__card-top">
                             <div>
                                 <h3 class="merc-dokploy__name">@req.User.DisplayName</h3>
@@ -89,8 +88,8 @@
 
                         @if (req.Projects.Count > 0)
                         {
-                            <div class="merc-dokploy__approve-block">
-                                <p class="merc-dokploy__field-label">Projekter</p>
+                            <fieldset class="merc-dokploy__approve-block">
+                                <legend class="merc-dokploy__field-label">Projekter</legend>
                                 <div class="merc-dokploy__approve-checks">
                                     @foreach (var p in req.Projects.OrderBy(x => x.ProjectName))
                                     {
@@ -103,7 +102,7 @@
                                         </label>
                                     }
                                 </div>
-                            </div>
+                            </fieldset>
                         }
 
                         @{
@@ -111,8 +110,8 @@
                         }
                         @if (requestedCaps.Count > 0)
                         {
-                            <div class="merc-dokploy__approve-block">
-                                <p class="merc-dokploy__field-label">Rettigheder</p>
+                            <fieldset class="merc-dokploy__approve-block">
+                                <legend class="merc-dokploy__field-label">Rettigheder</legend>
                                 <div class="merc-dokploy__approve-checks merc-dokploy__caps-grid">
                                     @foreach (var cap in requestedCaps)
                                     {
@@ -124,7 +123,7 @@
                                         </label>
                                     }
                                 </div>
-                            </div>
+                            </fieldset>
                         }
 
                         @if (!string.IsNullOrWhiteSpace(req.Message))
@@ -149,140 +148,162 @@
         }
     </section>
 
-    @if (_rows is null)
-    {
-        <p class="merc-users__loading">Henter…</p>
-    }
-    else if (_rows.Count == 0)
-    {
-        <p class="merc-hint merc-hint--block">Ingen brugere med Dokploy-konto endnu.</p>
-    }
-    else
-    {
-        <div class="merc-dokploy__grid">
-            @foreach (var r in _rows)
+    <section class="dokploy-accounts" aria-labelledby="dokploy-accounts-heading">
+        <div class="dokploy-accounts__header">
+            <h2 id="dokploy-accounts-heading" class="merc-users__panel-title">Dokploy-konti</h2>
+            @if (_rows is { Count: > 0 })
             {
-                var open = _openDropdownUserId == r.Id;
-                var selectedCount = r.SelectedProjectIds.Count;
-                <article class="merc-panel merc-dokploy__card">
-                    <div class="merc-dokploy__card-top">
-                        <div>
-                            <h2 class="merc-dokploy__name">@r.DisplayName</h2>
-                            <p class="merc-dokploy__email">@(r.Email ?? "—")</p>
-                        </div>
-                        <div class="merc-dokploy__badges">
-                            @if (r.AclDirty)
-                            {
-                                <span class="merc-badge">ikke synket</span>
-                            }
-                        </div>
-                    </div>
-
-                    @if (!string.IsNullOrWhiteSpace(r.LastError))
-                    {
-                        <p class="merc-hint merc-hint--block">@r.LastError</p>
-                    }
-
-                    <label class="merc-dokploy__field-label" for="dokploy-projects-@r.Id">Projekter</label>
-                    <div class="merc-dokploy__dropdown @(open ? "merc-dokploy__dropdown--open" : null)">
-                        <button type="button"
-                                id="dokploy-projects-@r.Id"
-                                class="merc-dokploy__dropdown-trigger merc-input"
-                                disabled="@(!_enabled || _projects is null || _projects.Count == 0)"
-                                aria-expanded="@open"
-                                aria-haspopup="listbox"
-                                @onclick="() => ToggleDropdown(r.Id)">
-                            <span>
-                                @if (_projects is null || _projects.Count == 0)
+                <label class="dokploy-accounts__filter">
+                    <span>Find en konto</span>
+                    <input type="search" class="merc-input" placeholder="Navn eller e-mail"
+                           @bind="_accountFilter" @bind:event="oninput" />
+                </label>
+            }
+        </div>
+        @if (_rows is null)
+        {
+            <p class="merc-users__loading">Henter…</p>
+        }
+        else if (_rows.Count == 0)
+        {
+            <p class="merc-hint merc-hint--block">Ingen brugere med Dokploy-konto endnu.</p>
+        }
+        else
+        {
+            var matches = FindAccounts(_rows);
+            @if (!string.IsNullOrWhiteSpace(_accountFilter))
+            {
+                <p class="merc-hint" role="status">@matches.Count af @_rows.Count konti</p>
+            }
+            @if (matches.Count == 0)
+            {
+                <p class="merc-hint">Ingen konti matcher din søgning.</p>
+            }
+            <div class="merc-dokploy__grid">
+                @foreach (var r in matches)
+                {
+                    var open = _openDropdownUserId == r.Id;
+                    var selectedCount = r.SelectedProjectIds.Count;
+                    <article class="merc-panel merc-dokploy__card" @key="r.Id">
+                        <div class="merc-dokploy__card-top">
+                            <div>
+                                <h3 class="merc-dokploy__name">@r.DisplayName</h3>
+                                <p class="merc-dokploy__email">@(r.Email ?? "—")</p>
+                            </div>
+                            <div class="merc-dokploy__badges">
+                                @if (r.AclDirty)
                                 {
-                                    <text>Ingen projekter hentet</text>
-                                }
-                                else if (selectedCount == 0)
-                                {
-                                    <text>Vælg projekter…</text>
-                                }
-                                else
-                                {
-                                    <text>@selectedCount projekt@(selectedCount == 1 ? "" : "er") valgt</text>
-                                }
-                            </span>
-                            <span class="merc-dokploy__chevron" aria-hidden="true">▾</span>
-                        </button>
-
-                        @if (open && _projects is { Count: > 0 })
-                        {
-                            <div class="merc-dokploy__dropdown-panel" role="listbox" aria-multiselectable="true">
-                                <input class="merc-input merc-dokploy__search"
-                                       type="search"
-                                       placeholder="Søg på projektnavn…"
-                                       value="@_projectFilter"
-                                       @oninput="OnFilterInput"
-                                       @onclick:stopPropagation="true" />
-                                <div class="merc-dokploy__options">
-                                    @foreach (var p in FilteredProjects())
-                                    {
-                                        var selected = r.SelectedProjectIds.Contains(p.Id);
-                                        <label class="merc-dokploy__option merc-check">
-                                            <input type="checkbox"
-                                                   checked="@selected"
-                                                   @onchange="e => ToggleProject(r, p.Id, (bool)(e.Value ?? false))" />
-                                            <span class="merc-dokploy__option-name">@p.DisplayName</span>
-                                        </label>
-                                    }
-                                </div>
-                                @if (FilteredProjects().Count == 0)
-                                {
-                                    <p class="merc-hint merc-dokploy__empty">Ingen match.</p>
+                                    <span class="merc-badge">ikke synket</span>
                                 }
                             </div>
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(r.LastError))
+                        {
+                            <p class="merc-hint merc-hint--block">@r.LastError</p>
                         }
-                    </div>
 
-                    @if (selectedCount > 0)
-                    {
-                        <ul class="merc-dokploy__chips" aria-label="Valgte projekter">
-                            @foreach (var id in r.SelectedProjectIds.OrderBy(x => ProjectLabel(r, x), StringComparer.OrdinalIgnoreCase))
-                            {
-                                <li>
-                                    <button type="button"
-                                            class="merc-dokploy__chip"
-                                            title="Fjern"
-                                            @onclick="() => ToggleProject(r, id, false)">
-                                        @ProjectLabel(r, id)
-                                        <span aria-hidden="true">×</span>
-                                    </button>
-                                </li>
-                            }
-                        </ul>
-                    }
+                        <span class="merc-dokploy__field-label" id="dokploy-projects-label-@r.Id">Projekter</span>
+                        <div class="merc-dokploy__dropdown @(open ? "merc-dokploy__dropdown--open" : null)">
+                            <button type="button"
+                                    class="merc-dokploy__dropdown-trigger merc-input"
+                                    disabled="@(!_enabled || _projects is null || _projects.Count == 0)"
+                                    aria-expanded="@open"
+                                    aria-labelledby="dokploy-projects-label-@r.Id dokploy-projects-selection-@r.Id"
+                                    @onclick="() => ToggleDropdown(r.Id)">
+                                <span id="dokploy-projects-selection-@r.Id">
+                                    @if (_projects is null || _projects.Count == 0)
+                                    {
+                                        <text>Ingen projekter hentet</text>
+                                    }
+                                    else if (selectedCount == 0)
+                                    {
+                                        <text>Vælg projekter…</text>
+                                    }
+                                    else
+                                    {
+                                        <text>@selectedCount projekt@(selectedCount == 1 ? "" : "er") valgt</text>
+                                    }
+                                </span>
+                                <span class="merc-dokploy__chevron" aria-hidden="true">▾</span>
+                            </button>
 
-                    <div class="merc-dokploy__caps">
-                        <p class="merc-dokploy__field-label">Rettigheder</p>
-                        <div class="merc-dokploy__caps-grid">
-                            @foreach (var cap in CapabilityDefs)
+                            @if (open && _projects is { Count: > 0 })
                             {
-                                <label class="merc-check merc-dokploy__cap">
-                                    <input type="checkbox"
-                                           checked="@GetCap(r, cap.Key)"
-                                           @onchange="e => SetCap(r, cap.Key, (bool)(e.Value ?? false))" />
-                                    <span>@cap.Label</span>
-                                </label>
+                                <div class="merc-dokploy__dropdown-panel">
+                                    <input class="merc-input merc-dokploy__search"
+                                           type="search"
+                                           aria-label="Søg på projektnavn"
+                                           placeholder="Søg på projektnavn…"
+                                           value="@_projectFilter"
+                                           @oninput="OnFilterInput"
+                                           @onclick:stopPropagation="true" />
+                                    <div class="merc-dokploy__options">
+                                        @foreach (var p in FilteredProjects())
+                                        {
+                                            var selected = r.SelectedProjectIds.Contains(p.Id);
+                                            <label class="merc-dokploy__option merc-check">
+                                                <input type="checkbox"
+                                                       checked="@selected"
+                                                       @onchange="e => ToggleProject(r, p.Id, (bool)(e.Value ?? false))" />
+                                                <span class="merc-dokploy__option-name">@p.DisplayName</span>
+                                            </label>
+                                        }
+                                    </div>
+                                    @if (FilteredProjects().Count == 0)
+                                    {
+                                        <p class="merc-hint merc-dokploy__empty">Ingen match.</p>
+                                    }
+                                </div>
                             }
                         </div>
-                    </div>
+
+                        @if (selectedCount > 0)
+                        {
+                            <ul class="merc-dokploy__chips" aria-label="Valgte projekter">
+                                @foreach (var id in r.SelectedProjectIds.OrderBy(x => ProjectLabel(r, x), StringComparer.OrdinalIgnoreCase))
+                                {
+                                    <li>
+                                        <button type="button"
+                                                class="merc-dokploy__chip"
+                                                aria-label="@($"Fjern {ProjectLabel(r, id)}")"
+                                                @onclick="() => ToggleProject(r, id, false)">
+                                            @ProjectLabel(r, id)
+                                            <span aria-hidden="true">×</span>
+                                        </button>
+                                    </li>
+                                }
+                            </ul>
+                        }
+
+                        <fieldset class="merc-dokploy__caps">
+                            <legend class="merc-dokploy__field-label">Rettigheder</legend>
+                            <div class="merc-dokploy__caps-grid">
+                                @foreach (var cap in CapabilityDefs)
+                                {
+                                    <label class="merc-check merc-dokploy__cap">
+                                        <input type="checkbox"
+                                               checked="@GetCap(r, cap.Key)"
+                                               @onchange="e => SetCap(r, cap.Key, (bool)(e.Value ?? false))" />
+                                        <span>@cap.Label</span>
+                                    </label>
+                                }
+                            </div>
+                        </fieldset>
 
                         <div class="merc-dokploy__card-actions">
                             <button type="button"
                                     class="merc-btn merc-btn--primary"
                                     disabled="@(_busy || !_enabled || string.IsNullOrWhiteSpace(r.Email))"
                                     @onclick="() => SaveAsync(r)">
-                                Gem
+                                Gem rettigheder
                             </button>
                         </div>
-                </article>
-            }
-        </div>
-    }
+                    </article>
+                }
+            </div>
+        }
+    </section>
 </div>
 
 @code {
@@ -299,6 +320,17 @@
     private DokployAclSyncResult? _lastResult;
     private Guid? _openDropdownUserId;
     private string _projectFilter = "";
+    private string _accountFilter = "";
+
+    private List<UserRow> FindAccounts(List<UserRow> accounts)
+    {
+        var search = _accountFilter.Trim();
+        return search.Length == 0
+            ? accounts
+            : accounts.Where(account =>
+                account.DisplayName.Contains(search, StringComparison.OrdinalIgnoreCase)
+                || account.Email?.Contains(search, StringComparison.OrdinalIgnoreCase) == true).ToList();
+    }
 
     protected override async Task OnInitializedAsync()
     {

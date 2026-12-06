@@ -1,5 +1,5 @@
 @page "/Admin/Clients"
-@attribute [Authorize(Roles = "Admin")]
+@attribute [Authorize(Roles = "Admin", Policy = MfaPolicies.FullSession)]
 @using Auth.API.Services
 @inject AuthDbContext Db
 @inject IWebHostEnvironment Env
@@ -17,14 +17,23 @@
 <PageTitle>Klienter (admin)</PageTitle>
 
 <div class="merc-page merc-clients">
-    <header class="merc-clients__header">
+    <header class="admin-page-header merc-clients__header">
         <div>
             <h1>Klienter</h1>
             <p class="merc-clients__lead">
                 Registrér OAuth-klienter, redirect-URI’er og PKCE/secret-indstillinger til jeres apps.
             </p>
         </div>
-        <a class="merc-btn merc-btn--ghost" href="/.well-known/mercantec-auth.json" target="_blank" rel="noopener">Integrations-manifest</a>
+        <div class="client-header-actions">
+            <a class="merc-btn merc-btn--ghost" href="/.well-known/mercantec-auth.json" target="_blank" rel="noopener">Integrations-manifest</a>
+            @if (_clients is not null)
+            {
+                <button type="button" class="merc-btn merc-btn--primary"
+                        disabled="@(_saving || _openingClient || _showCreate)" @onclick="OpenCreatePanel">
+                    + Ny klient
+                </button>
+            }
+        </div>
     </header>
 
     @if (!string.IsNullOrWhiteSpace(_status))
@@ -43,61 +52,62 @@
         var matches = FindClients();
         <div class="merc-clients__layout">
             <aside class="merc-clients__sidebar" aria-label="Klientliste">
-                <button type="button"
-                        class="merc-btn merc-btn--primary merc-clients__new-btn"
-                        disabled="@(_saving || _openingClient || _showCreate)"
-                        @onclick="OpenCreatePanel">
-                    + Ny klient
+                <button class="client-index-toggle" type="button" aria-controls="client-index"
+                        aria-expanded="@(_indexOpen ? "true" : "false")" @onclick="() => _indexOpen = !_indexOpen">
+                    <span>Find klient</span>
+                    <span class="client-index-total">@_clients.Count @(_clients.Count == 1 ? "klient" : "klienter")</span>
+                    <span class="client-index-chevron" aria-hidden="true"></span>
                 </button>
-
-                @if (_clients.Count == 0)
-                {
-                    <p class="merc-clients__sidebar-empty">Ingen klienter endnu. Opret den første ovenfor.</p>
-                }
-                else
-                {
-                    <label class="client-finder">
-                        <span>Find klient</span>
-                        <input type="search" class="merc-input" placeholder="Navn, client_id eller domæne"
-                               @bind="_search" @bind:event="oninput" />
-                    </label>
-                    <span class="client-match-count" aria-live="polite">@matches.Count af @_clients.Count @(_clients.Count == 1 ? "klient" : "klienter")</span>
-                    @if (matches.Count == 0)
+                <div id="client-index" class="client-index @(_indexOpen ? "client-index--open" : null)">
+                    @if (_clients.Count == 0)
                     {
-                        <p class="merc-clients__sidebar-empty">Ingen klienter matcher din søgning.</p>
-                        <button type="button" class="merc-btn merc-btn--ghost" @onclick="() => _search = string.Empty">Ryd søgning</button>
+                        <p class="merc-clients__sidebar-empty">Ingen klienter endnu. Brug Ny klient for at oprette den første.</p>
                     }
-                    <ul class="merc-clients__list" role="list">
-                        @foreach (var c in matches)
+                    else
+                    {
+                        <label class="client-finder">
+                            <span>Find klient</span>
+                            <input type="search" class="merc-input" placeholder="Navn, client_id eller domæne"
+                                   @bind="_search" @bind:event="oninput" />
+                        </label>
+                        <span class="client-match-count" aria-live="polite">@matches.Count af @_clients.Count @(_clients.Count == 1 ? "klient" : "klienter")</span>
+                        @if (matches.Count == 0)
                         {
-                            var isSelected = _selected?.Id == c.Id && !_showCreate;
-                            <li @key="c.Id">
-                                <button type="button"
-                                        class="merc-clients__item @(isSelected ? "merc-clients__item--active" : null)"
-                                        aria-current="@(isSelected ? "true" : null)"
-                                        disabled="@(_saving || _openingClient)"
-                                        @onclick="() => SelectClientAsync(c.Id)">
-                                    <span class="merc-clients__item-name">@c.Name</span>
-                                    <span class="merc-clients__item-id"><code>@c.ClientId</code></span>
-                                    <span class="merc-clients__item-badges">
-                                        @if (!c.IsActive)
-                                        {
-                                            <span class="merc-badge merc-badge--muted">Inaktiv</span>
-                                        }
-                                        <span class="merc-badge @(c.IsPublic ? "merc-badge--public" : "merc-badge--confidential")">
-                                            @(c.IsPublic ? "Public" : "Fortrolig")
-                                        </span>
-                                        <span class="merc-badge merc-badge--count">@c.RedirectUris.Count URI</span>
-                                        @if (GetLinkedUserCount(c.ClientId) > 0)
-                                        {
-                                            <span class="merc-badge merc-badge--count">@GetLinkedUserCount(c.ClientId) brugere</span>
-                                        }
-                                    </span>
-                                </button>
-                            </li>
+                            <p class="merc-clients__sidebar-empty">Ingen klienter matcher din søgning.</p>
+                            <button type="button" class="merc-btn merc-btn--ghost" @onclick="() => _search = string.Empty">Ryd søgning</button>
                         }
-                    </ul>
-                }
+                        <ul class="merc-clients__list" role="list">
+                            @foreach (var c in matches)
+                            {
+                                var isSelected = _selected?.Id == c.Id && !_showCreate;
+                                <li @key="c.Id">
+                                    <button type="button"
+                                            class="merc-clients__item @(isSelected ? "merc-clients__item--active" : null)"
+                                            aria-current="@(isSelected ? "true" : null)"
+                                            disabled="@(_saving || _openingClient)"
+                                            @onclick="() => SelectClientAsync(c.Id)">
+                                        <span class="merc-clients__item-name">@c.Name</span>
+                                        <span class="merc-clients__item-id"><code>@c.ClientId</code></span>
+                                        <span class="merc-clients__item-badges">
+                                            @if (!c.IsActive)
+                                            {
+                                                <span class="merc-badge merc-badge--muted">Inaktiv</span>
+                                            }
+                                            <span class="merc-badge @(c.IsPublic ? "merc-badge--public" : "merc-badge--confidential")">
+                                                @(c.IsPublic ? "Public" : "Fortrolig")
+                                            </span>
+                                            <span class="merc-badge merc-badge--count">@c.RedirectUris.Count URI</span>
+                                            @if (GetLinkedUserCount(c.ClientId) > 0)
+                                            {
+                                                <span class="merc-badge merc-badge--count">@GetLinkedUserCount(c.ClientId) brugere</span>
+                                            }
+                                        </span>
+                                    </button>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
             </aside>
 
             <div class="merc-clients__main">
@@ -135,12 +145,14 @@
                             <div class="merc-choice-grid">
                                 <button type="button"
                                         class="merc-choice @( _newClientKind == ClientKind.Spa ? "merc-choice--selected" : null)"
+                                        aria-pressed="@(_newClientKind == ClientKind.Spa ? "true" : "false")"
                                         @onclick="() => SetNewClientKind(ClientKind.Spa)">
                                     <span class="merc-choice__title">Webapp / SPA</span>
                                     <span class="merc-choice__desc">Public klient uden secret. PKCE (S256) anbefales.</span>
                                 </button>
                                 <button type="button"
                                         class="merc-choice @( _newClientKind == ClientKind.Confidential ? "merc-choice--selected" : null)"
+                                        aria-pressed="@(_newClientKind == ClientKind.Confidential ? "true" : "false")"
                                         @onclick="() => SetNewClientKind(ClientKind.Confidential)">
                                     <span class="merc-choice__title">Server / fortrolig</span>
                                     <span class="merc-choice__desc">Har client secret ved token-kald. Til backends.</span>
@@ -176,7 +188,7 @@
                 }
                 else
                 {
-                    <section class="merc-panel merc-clients__detail">
+                    <section @key="_selected.Id" class="merc-panel merc-clients__detail">
                         <div class="merc-panel__head">
                             <div>
                                 <h2 tabindex="-1" @ref="_panelHeading">@_selected.Name</h2>
@@ -244,111 +256,121 @@
                                 </label>
                             </div>
 
-                            <div class="merc-field">
-                                <label class="merc-label" for="editScopes">Tilladte scopes</label>
-                                <input id="editScopes" class="merc-input" placeholder="openid profile email offline_access" @bind="_editAllowedScopes" />
-                                <span class="merc-hint">Space-separeret. Dokumenterer hvilke scopes klienten må anmode om.</span>
-                            </div>
+                            <details class="client-setting-group">
+                                <summary>Scopes og tokenlevetid</summary>
+                                <div class="client-setting-group__body">
+                                    <div class="merc-field">
+                                        <label class="merc-label" for="editScopes">Tilladte scopes</label>
+                                        <input id="editScopes" class="merc-input" placeholder="openid profile email offline_access" @bind="_editAllowedScopes" />
+                                        <span class="merc-hint">Space-separeret. Dokumenterer hvilke scopes klienten må anmode om.</span>
+                                    </div>
 
-                            <div class="merc-form-grid merc-form-grid--2">
-                                <div class="merc-field">
-                                    <label class="merc-label" for="editAccessTokenExpiry">Access-token (minutter)</label>
-                                    <input id="editAccessTokenExpiry"
-                                           class="merc-input"
-                                           type="number"
-                                           min="@TokenLifetimePolicy.MinimumAccessTokenMinutes"
-                                           max="@TokenLifetimePolicy.MaximumAccessTokenMinutes"
-                                           placeholder="@JwtSettings.Value.AccessTokenExpiryMinutes"
-                                           @bind="_editAccessTokenExpiryMinutes" />
-                                    <span class="merc-hint">
-                                        Tom = global standard (@JwtSettings.Value.AccessTokenExpiryMinutes min.). Tilladt: @TokenLifetimePolicy.MinimumAccessTokenMinutes–@TokenLifetimePolicy.MaximumAccessTokenMinutes minutter.
-                                    </span>
+                                    <div class="merc-form-grid merc-form-grid--2">
+                                        <div class="merc-field">
+                                            <label class="merc-label" for="editAccessTokenExpiry">Access-token (minutter)</label>
+                                            <input id="editAccessTokenExpiry"
+                                                   class="merc-input"
+                                                   type="number"
+                                                   min="@TokenLifetimePolicy.MinimumAccessTokenMinutes"
+                                                   max="@TokenLifetimePolicy.MaximumAccessTokenMinutes"
+                                                   placeholder="@JwtSettings.Value.AccessTokenExpiryMinutes"
+                                                   @bind="_editAccessTokenExpiryMinutes" />
+                                            <span class="merc-hint">
+                                                Tom = global standard (@JwtSettings.Value.AccessTokenExpiryMinutes min.). Tilladt: @TokenLifetimePolicy.MinimumAccessTokenMinutes–@TokenLifetimePolicy.MaximumAccessTokenMinutes minutter.
+                                            </span>
+                                        </div>
+                                        <div class="merc-field">
+                                            <label class="merc-label" for="editRefreshTokenExpiry">Refresh-token (dage)</label>
+                                            <input id="editRefreshTokenExpiry"
+                                                   class="merc-input"
+                                                   type="number"
+                                                   min="@TokenLifetimePolicy.MinimumRefreshTokenDays"
+                                                   max="@TokenLifetimePolicy.MaximumRefreshTokenDays"
+                                                   placeholder="@JwtSettings.Value.RefreshTokenExpiryDays"
+                                                   @bind="_editRefreshTokenExpiryDays" />
+                                            <span class="merc-hint">
+                                                Tom = global standard (@JwtSettings.Value.RefreshTokenExpiryDays dage). Tilladt: @TokenLifetimePolicy.MinimumRefreshTokenDays–@TokenLifetimePolicy.MaximumRefreshTokenDays dage.
+                                            </span>
+                                        </div>
+                                    </div>
                                 </div>
-                                <div class="merc-field">
-                                    <label class="merc-label" for="editRefreshTokenExpiry">Refresh-token (dage)</label>
-                                    <input id="editRefreshTokenExpiry"
-                                           class="merc-input"
-                                           type="number"
-                                           min="@TokenLifetimePolicy.MinimumRefreshTokenDays"
-                                           max="@TokenLifetimePolicy.MaximumRefreshTokenDays"
-                                           placeholder="@JwtSettings.Value.RefreshTokenExpiryDays"
-                                           @bind="_editRefreshTokenExpiryDays" />
-                                    <span class="merc-hint">
-                                        Tom = global standard (@JwtSettings.Value.RefreshTokenExpiryDays dage). Tilladt: @TokenLifetimePolicy.MinimumRefreshTokenDays–@TokenLifetimePolicy.MaximumRefreshTokenDays dage.
-                                    </span>
-                                </div>
-                            </div>
+                            </details>
+                            <details class="client-setting-group">
+                                <summary>Login-tema og login-metoder</summary>
+                                <div class="client-setting-group__body">
+                                    <div class="merc-field">
+                                        <label class="merc-label" for="editLoginTheme">Login-tema (OAuth)</label>
+                                        <select id="editLoginTheme" class="merc-input" @bind="_editLoginThemeId">
+                                            @foreach (var theme in LoginThemeCatalog.All)
+                                            {
+                                                <option value="@(theme.Id == LoginThemeCatalog.DefaultId ? "" : theme.Id)">@theme.DisplayName</option>
+                                            }
+                                        </select>
+                                        <span class="merc-hint">Vises på Login, Register og MFA når brugeren starter OAuth med denne <code>client_id</code>. Tom = Mercantec standard.</span>
+                                    </div>
 
-                            <div class="merc-field">
-                                <label class="merc-label" for="editLoginTheme">Login-tema (OAuth)</label>
-                                <select id="editLoginTheme" class="merc-input" @bind="_editLoginThemeId">
-                                    @foreach (var theme in LoginThemeCatalog.All)
-                                    {
-                                        <option value="@(theme.Id == LoginThemeCatalog.DefaultId ? "" : theme.Id)">@theme.DisplayName</option>
-                                    }
-                                </select>
-                                <span class="merc-hint">Vises på Login, Register og MFA når brugeren starter OAuth med denne <code>client_id</code>. Tom = Mercantec standard.</span>
-                            </div>
-
-                            <fieldset class="merc-fieldset">
-                                <legend class="merc-label">Login-metoder (OAuth)</legend>
-                                <p class="merc-hint merc-hint--block">
-                                    Styr hvilke login-metoder brugeren ser når de logger ind via denne klient.
-                                    Kun metoder der også er aktiveret på serveren vises — tom liste = alle server-metoder.
-                                </p>
-                                <label class="merc-check">
-                                    <input type="checkbox" checked="@_editUseAllLoginMethods" @onchange="OnUseAllLoginMethodsChanged" />
-                                    <span>Alle aktiverede metoder på serveren (anbefalet)</span>
-                                </label>
-                                @if (!_editUseAllLoginMethods)
-                                {
-                                    @foreach (var group in ClientLoginMethodCatalog.All.GroupBy(m => m.Category))
-                                    {
-                                        <p class="merc-panel__h3">@group.Key</p>
-                                        @foreach (var method in group)
-                                        {
-                                            var serverOn = _globalLoginMethods.IsAllowed(method.Id);
-                                            <label class="merc-check @(serverOn ? null : "merc-check--muted")">
-                                                <input type="checkbox"
-                                                       checked="@_editLoginMethods.Contains(method.Id)"
-                                                       disabled="@(!serverOn)"
-                                                       @onchange="e => ToggleLoginMethod(method.Id, e)" />
-                                                <span>@method.DisplayName@(!serverOn ? " (ikke konfigureret på serveren)" : "")</span>
-                                            </label>
-                                        }
-                                    }
-                                }
-                            </fieldset>
-
-                            <fieldset class="merc-fieldset">
-                                <legend class="merc-label">Krævet tilknytning (OAuth)</legend>
-                                <p class="merc-hint merc-hint--block">
-                                    Brugeren skal have tilknyttet valgte udbydere på sin Mercantec-konto før appen udsteder OAuth-kode.
-                                    De kan stadig logge ind med andre metoder — men bliver bedt om at tilknytte manglende udbydere undervejs.
-                                </p>
-                                @foreach (var group in ClientLoginMethodCatalog.ExternalProviders.GroupBy(m => m.Category))
-                                {
-                                    <p class="merc-panel__h3">@group.Key</p>
-                                    @foreach (var method in group)
-                                    {
-                                        var serverOn = _globalLoginMethods.IsAllowed(method.Id);
-                                        <label class="merc-check @(serverOn ? null : "merc-check--muted")">
-                                            <input type="checkbox"
-                                                   checked="@_editRequiredLinkedProviders.Contains(method.Id)"
-                                                   disabled="@(!serverOn)"
-                                                   @onchange="e => ToggleRequiredLinkedProvider(method.Id, e)" />
-                                            <span>@method.DisplayName@(!serverOn ? " (ikke konfigureret på serveren)" : "")</span>
+                                    <fieldset class="merc-fieldset">
+                                        <legend class="merc-label">Login-metoder (OAuth)</legend>
+                                        <p class="merc-hint merc-hint--block">
+                                            Styr hvilke login-metoder brugeren ser når de logger ind via denne klient.
+                                            Kun metoder der også er aktiveret på serveren vises — tom liste = alle server-metoder.
+                                        </p>
+                                        <label class="merc-check">
+                                            <input type="checkbox" checked="@_editUseAllLoginMethods" @onchange="OnUseAllLoginMethodsChanged" />
+                                            <span>Alle aktiverede metoder på serveren (anbefalet)</span>
                                         </label>
-                                    }
-                                }
-                            </fieldset>
+                                        @if (!_editUseAllLoginMethods)
+                                        {
+                                            @foreach (var group in ClientLoginMethodCatalog.All.GroupBy(m => m.Category))
+                                            {
+                                                <p class="merc-panel__h3">@group.Key</p>
+                                                @foreach (var method in group)
+                                                {
+                                                    var serverOn = _globalLoginMethods.IsAllowed(method.Id);
+                                                    <label class="merc-check @(serverOn ? null : "merc-check--muted")">
+                                                        <input type="checkbox"
+                                                               checked="@_editLoginMethods.Contains(method.Id)"
+                                                               disabled="@(!serverOn)"
+                                                               @onchange="e => ToggleLoginMethod(method.Id, e)" />
+                                                        <span>@method.DisplayName@(!serverOn ? " (ikke konfigureret på serveren)" : "")</span>
+                                                    </label>
+                                                }
+                                            }
+                                        }
+                                    </fieldset>
+                                </div>
+                            </details>
+                            <details class="client-setting-group">
+                                <summary>Krævet tilknytning</summary>
+                                <div class="client-setting-group__body">
+                                    <fieldset class="merc-fieldset">
+                                        <legend class="merc-label">Krævet tilknytning (OAuth)</legend>
+                                        <p class="merc-hint merc-hint--block">
+                                            Brugeren skal have tilknyttet valgte udbydere på sin Mercantec-konto før appen udsteder OAuth-kode.
+                                            De kan stadig logge ind med andre metoder — men bliver bedt om at tilknytte manglende udbydere undervejs.
+                                        </p>
+                                        @foreach (var group in ClientLoginMethodCatalog.ExternalProviders.GroupBy(m => m.Category))
+                                        {
+                                            <p class="merc-panel__h3">@group.Key</p>
+                                            @foreach (var method in group)
+                                            {
+                                                var serverOn = _globalLoginMethods.IsAllowed(method.Id);
+                                                <label class="merc-check @(serverOn ? null : "merc-check--muted")">
+                                                    <input type="checkbox"
+                                                           checked="@_editRequiredLinkedProviders.Contains(method.Id)"
+                                                           disabled="@(!serverOn)"
+                                                           @onchange="e => ToggleRequiredLinkedProvider(method.Id, e)" />
+                                                    <span>@method.DisplayName@(!serverOn ? " (ikke konfigureret på serveren)" : "")</span>
+                                                </label>
+                                            }
+                                        }
+                                    </fieldset>
+                                </div>
+                            </details>
 
                             <div class="merc-panel__actions">
                                 <button type="button" class="merc-btn merc-btn--primary" @onclick="SaveClientSettingsAsync" disabled="@_saving">
                                     @(_saving ? "Gemmer…" : "Gem indstillinger")
-                                </button>
-                                <button type="button" class="merc-btn merc-btn--danger" @onclick="DeleteClientAsync" disabled="@_saving">
-                                    @(_saving ? "Sletter…" : "Slet klient")
                                 </button>
                             </div>
 
@@ -360,6 +382,15 @@
                                 <button type="button" class="merc-btn merc-btn--ghost" @onclick="RotateClientSecretAsync" disabled="@_saving">Rotér secret</button>
 
                             }
+
+                            <details class="client-setting-group client-setting-group--danger">
+                                <summary>Slet klient</summary>
+                                <div class="client-setting-group__body">
+                                    <button type="button" class="merc-btn merc-btn--danger" @onclick="DeleteClientAsync" disabled="@_saving">
+                                        @(_saving ? "Sletter…" : "Slet klient")
+                                    </button>
+                                </div>
+                            </details>
                         }
                         else if (_activeTab == ClientTab.Users)
                         {
@@ -379,29 +410,29 @@
                                     <table class="table table-sm merc-clients__users-table">
                                         <thead>
                                         <tr>
-                                            <th>Navn</th>
-                                            <th>E-mail</th>
-                                            <th>Først set</th>
-                                            <th>Sidst set</th>
-                                            <th>Authorize</th>
-                                            <th>Token</th>
-                                            <th></th>
+                                            <th scope="col">Navn</th>
+                                            <th scope="col">E-mail</th>
+                                            <th scope="col">Først set</th>
+                                            <th scope="col">Sidst set</th>
+                                            <th scope="col">Authorize</th>
+                                            <th scope="col">Token</th>
+                                            <th scope="col"><span class="visually-hidden">Oprettelsesplatform</span></th>
                                         </tr>
                                         </thead>
                                         <tbody>
                                         @foreach (var u in _linkedUsers)
                                         {
                                             <tr>
-                                                <td>
+                                                <td data-label="Navn">
                                                     <span>@u.DisplayName</span>
                                                     <code class="merc-clients__user-id" title="@u.Id.ToString()">@ShortUserId(u.Id)</code>
                                                 </td>
-                                                <td>@(u.Email ?? "—")</td>
-                                                <td>@FormatLocal(u.FirstSeenAtUtc)</td>
-                                                <td>@FormatLocal(u.LastSeenAtUtc)</td>
-                                                <td>@u.AuthorizeCount</td>
-                                                <td>@u.TokenExchangeCount</td>
-                                                <td>
+                                                <td data-label="E-mail">@(u.Email ?? "—")</td>
+                                                <td data-label="Først set">@FormatLocal(u.FirstSeenAtUtc)</td>
+                                                <td data-label="Sidst set">@FormatLocal(u.LastSeenAtUtc)</td>
+                                                <td data-label="Authorize">@u.AuthorizeCount</td>
+                                                <td data-label="Token">@u.TokenExchangeCount</td>
+                                                <td class="client-user-tag">
                                                     @if (u.CreatedViaThisClient)
                                                     {
                                                         <span class="merc-badge merc-badge--ok">Oprettet her</span>
@@ -430,23 +461,23 @@
                                     <table class="table table-sm merc-clients__users-table">
                                         <thead>
                                         <tr>
-                                            <th>Navn</th>
-                                            <th>E-mail</th>
-                                            <th>Oprettet</th>
-                                            <th>Sidste login</th>
+                                            <th scope="col">Navn</th>
+                                            <th scope="col">E-mail</th>
+                                            <th scope="col">Oprettet</th>
+                                            <th scope="col">Sidste login</th>
                                         </tr>
                                         </thead>
                                         <tbody>
                                         @foreach (var u in _createdUsers)
                                         {
                                             <tr>
-                                                <td>
+                                                <td data-label="Navn">
                                                     <span>@u.DisplayName</span>
                                                     <code class="merc-clients__user-id" title="@u.Id.ToString()">@ShortUserId(u.Id)</code>
                                                 </td>
-                                                <td>@(u.Email ?? "—")</td>
-                                                <td>@FormatLocal(u.CreatedAt)</td>
-                                                <td>@FormatLocal(u.LastLoginAt)</td>
+                                                <td data-label="E-mail">@(u.Email ?? "—")</td>
+                                                <td data-label="Oprettet">@FormatLocal(u.CreatedAt)</td>
+                                                <td data-label="Sidste login">@FormatLocal(u.LastLoginAt)</td>
                                             </tr>
                                         }
                                         </tbody>
@@ -526,6 +557,7 @@
     private string? _status;
     private bool _statusIsError;
     private bool _showCreate;
+    private bool _indexOpen;
     private bool _saving;
     private bool _openingClient;
     private string _search = "";
@@ -618,6 +650,7 @@
 
     private void OpenCreatePanel()
     {
+        _indexOpen = false;
         _showCreate = true;
         _clientSecret = null;
         _focusPanel = true;
@@ -658,6 +691,7 @@
         if (_saving || _openingClient)
             return;
 
+        _indexOpen = false;
         if (_showCreate)
             CloseCreatePanel();
         _focusPanel = true;

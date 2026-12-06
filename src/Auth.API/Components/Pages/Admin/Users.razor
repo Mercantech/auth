@@ -1,5 +1,5 @@
 @page "/Admin/Users"
-@attribute [Authorize(Roles = "Admin")]
+@attribute [Authorize(Roles = "Admin", Policy = MfaPolicies.FullSession)]
 @using System.Security.Claims
 @using Microsoft.AspNetCore.Authentication
 @using Auth.API.Services
@@ -16,14 +16,13 @@
 <PageTitle>Brugere (admin)</PageTitle>
 
 <div class="merc-page merc-users">
-    <header class="merc-users__header">
+    <header class="admin-page-header merc-users__header">
         <div>
             <h1>Brugere</h1>
             <p class="merc-users__lead">
                 Find en konto for at se loginmetoder, ændre roller eller sammenlægge brugere.
             </p>
         </div>
-        <a class="merc-btn merc-btn--ghost" href="/Admin/Usage">Auth-brug →</a>
     </header>
 
     @if (!string.IsNullOrWhiteSpace(_status))
@@ -45,7 +44,7 @@
         var providerStats = GetProviderStats(visibleRows);
         var oauthStats = GetOAuthStats(visibleRows);
 
-        <section class="merc-panel merc-users__toolbar" aria-label="Visningsindstillinger">
+        <section class="merc-panel merc-users__toolbar" aria-label="Find brugere">
             <div class="merc-users__filters">
                 <label class="merc-users__filter">
                     <span>Søg efter bruger</span>
@@ -70,16 +69,191 @@
                 {
                     <button type="button" class="merc-btn merc-btn--ghost" @onclick="ResetFilters">Ryd filtre</button>
                 }
-
-                <label class="merc-users__toggle">
-                    <input type="checkbox" role="switch" @bind="MergeModeEnabled" />
-                    <span class="merc-users__toggle-track" aria-hidden="true"></span>
-                    <span class="merc-users__toggle-label">Sammenlæg brugere</span>
-                </label>
             </div>
-            <p class="merc-users__count" aria-live="polite">
-                <strong>@visibleRows.Count</strong> af <strong>@_rows.Count</strong> @(_rows.Count == 1 ? "bruger" : "brugere")
-            </p>
+            <label class="merc-users__toggle">
+                <input type="checkbox" role="switch" @bind="MergeModeEnabled" />
+                <span class="merc-users__toggle-track" aria-hidden="true"></span>
+                <span class="merc-users__toggle-label">Sammenlæg brugere</span>
+            </label>
+        </section>
+
+        @if (_mergeModeEnabled)
+        {
+            <section class="merc-panel merc-users__merge-panel" aria-labelledby="merge-heading">
+                <h2 id="merge-heading" class="merc-users__panel-title">Sammenlæg to brugere</h2>
+                <p class="merc-hint merc-hint--block">
+                    Vælg de to konti i listen. Login fra den nedlagte konto flyttes til hovedkontoen, som beholder sit bruger-ID.
+                </p>
+                <dl class="merge-selection">
+                    <div><dt>Hovedkonto</dt><dd>@SelectionLabel(_survivorId)</dd></div>
+                    <div><dt>Konto der nedlægges</dt><dd>@SelectionLabel(_donorId)</dd></div>
+                </dl>
+                <div class="merc-users__merge-actions">
+                    <button type="button" class="merc-btn merc-btn--primary" @onclick="MergeAsync" disabled="@(_mergeBusy || !_mergeReady)">
+                        @(_mergeBusy ? "Sammenlægger…" : "Udfør sammenlægning")
+                    </button>
+                    <button type="button" class="merc-btn merc-btn--ghost" @onclick="ClearMergeSelection" disabled="@_mergeBusy">Nulstil valg</button>
+                </div>
+            </section>
+        }
+
+        @if (_roleEditUser is { } editUser)
+        {
+            <section class="merc-panel merc-users__roles-panel" aria-labelledby="roles-heading">
+                <h2 id="roles-heading" class="merc-users__panel-title" tabindex="-1" @ref="_roleHeading">Roller for @editUser.DisplayName</h2>
+                <p class="merc-hint merc-hint--block">
+                    Markér roller der skal tildeles. Ukendte rollenavne oprettes automatisk.
+                    Sidste Admin kan ikke miste Admin-rollen.
+                </p>
+                <div class="merc-users__role-checks" role="group" aria-label="Roller">
+                    @foreach (var roleName in RoleCheckboxOptions())
+                    {
+                        <label class="merc-users__role-check">
+                            <input type="checkbox"
+                                   checked="@_roleEditSelected.Contains(roleName)"
+                                   disabled="@_roleBusy"
+                                   @onchange="e => ToggleRoleDraft(roleName, e)" />
+                            <span>@roleName</span>
+                        </label>
+                    }
+                </div>
+                <div class="merc-users__role-new">
+                    <label class="merc-label" for="new-role-name">Tilføj ny rolle</label>
+                    <div class="merc-users__role-new-row">
+                        <input id="new-role-name"
+                               class="merc-input"
+                               placeholder="fx EquipmentManager"
+                               disabled="@_roleBusy"
+                               @bind="_newRoleName"
+                               @bind:event="oninput"
+                               @onkeydown="OnNewRoleKeyDown" />
+                        <button type="button"
+                                class="merc-btn merc-btn--ghost"
+                                disabled="@(_roleBusy || string.IsNullOrWhiteSpace(_newRoleName))"
+                                @onclick="AddNewRoleDraft">
+                            Tilføj
+                        </button>
+                    </div>
+                </div>
+                <div class="merc-users__merge-actions">
+                    <button type="button" class="merc-btn merc-btn--primary" @onclick="SaveRolesAsync" disabled="@_roleBusy">
+                        @(_roleBusy ? "Gemmer…" : "Gem roller")
+                    </button>
+                    <button type="button" class="merc-btn merc-btn--ghost" @onclick="CancelRoleEdit" disabled="@_roleBusy">Annuller</button>
+                </div>
+            </section>
+        }
+
+        <section class="user-directory" aria-labelledby="directory-heading">
+            <div class="user-directory__header">
+                <div>
+                    <h2 id="directory-heading">Brugerliste</h2>
+                    <p class="user-match-count" aria-live="polite">
+                        @visibleRows.Count af @_rows.Count @(_rows.Count == 1 ? "bruger" : "brugere")
+                    </p>
+                </div>
+                @if (visibleRows.Count > 0)
+                {
+                    <div class="user-sort">
+                        <label for="user-sort">Sortér efter</label>
+                        <select id="user-sort" class="merc-input" @bind:get="_sort" @bind:set="SetSort">
+                            <option value="@UserSort.Name">Navn</option>
+                            <option value="@UserSort.Email">E-mail</option>
+                            <option value="@UserSort.CreatedAt">Oprettet</option>
+                            <option value="@UserSort.Platform">Platform</option>
+                            <option value="@UserSort.Providers">Providers</option>
+                            <option value="@UserSort.TwoFactor">2FA</option>
+                            <option value="@UserSort.Clients">OAuth-klienter</option>
+                            <option value="@UserSort.Roles">Roller</option>
+                            <option value="@UserSort.Status">Status</option>
+                        </select>
+                        <button type="button" class="merc-btn merc-btn--ghost" @onclick="() => SetSort(_sort)"
+                                aria-label="@(_sortDescending ? "Faldende rækkefølge. Skift til stigende" : "Stigende rækkefølge. Skift til faldende")">
+                            <span aria-hidden="true">@(_sortDescending ? "↓" : "↑")</span>
+                            @(_sortDescending ? "Faldende" : "Stigende")
+                        </button>
+                    </div>
+                }
+            </div>
+            @if (visibleRows.Count == 0)
+            {
+                <p class="directory-empty">
+                    @(_rows.Count == 0 ? "Der er endnu ingen brugere." : "Ingen brugere matcher din søgning. Prøv et andet navn, en e-mail eller et bruger-ID.")
+                </p>
+            }
+            else
+            {
+                <ul class="user-list" role="list">
+                    @foreach (var r in visibleRows.Skip((page - 1) * PageSize).Take(PageSize))
+                    {
+                        <li @key="r.Id">
+                            <details class="user-record">
+                                <summary>
+                                    <span class="user-record__identity">
+                                        <strong>@r.DisplayName</strong>
+                                        <span>@(r.Email ?? "Ingen e-mail")</span>
+                                    </span>
+                                    <span class="user-record__roles" aria-label="Roller">@FormatRoles(r)</span>
+                                    <span class="user-record__status @(r.IsDisabled ? "user-record__status--disabled" : null)">
+                                        @(r.IsDisabled ? "Deaktiveret" : "Aktiv")
+                                    </span>
+                                    <span class="user-record__chevron" aria-hidden="true"></span>
+                                </summary>
+                                <div class="user-record__body">
+                                    <dl class="user-properties">
+                                        <div><dt>Bruger-ID</dt><dd><code>@r.Id</code></dd></div>
+                                        <div><dt>Oprettet</dt><dd title="@FormatCreatedAtUtc(r.CreatedAt)">@FormatCreatedAt(r.CreatedAt)</dd></div>
+                                        <div><dt>Platform</dt><dd>@r.PlatformLabel</dd></div>
+                                        <div><dt>Providers</dt><dd>@FormatProviders(r)</dd></div>
+                                        <div><dt>2FA</dt><dd>@r.TwoFactor</dd></div>
+                                        <div><dt>OAuth-klienter</dt><dd>@FormatClients(r)</dd></div>
+                                        <div><dt>Roller</dt><dd>@(r.RoleNames.Count > 0 ? FormatRoles(r) : "Ingen roller")</dd></div>
+                                    </dl>
+                                    <div class="user-record__actions">
+                                        <button type="button"
+                                                class="merc-btn merc-btn--ghost merc-btn--sm"
+                                                aria-label="Redigér roller for @r.DisplayName"
+                                                disabled="@(_roleBusy || _deleteBusy)"
+                                                aria-pressed="@(_roleEditUser?.Id == r.Id ? "true" : "false")"
+                                                @onclick="@(() => BeginRoleEdit(r))">
+                                            Redigér roller
+                                        </button>
+                                        <button type="button"
+                                                class="merc-btn merc-btn--danger merc-btn--sm"
+                                                aria-label="Slet @r.DisplayName"
+                                                disabled="@(_deleteBusy || _roleBusy || r.Id == _myUserId)"
+                                                title="@(r.Id == _myUserId ? "Du kan ikke slette dig selv her." : "")"
+                                                @onclick="@(() => DeleteRowAsync(r))">
+                                            Slet
+                                        </button>
+                                    </div>
+                                </div>
+                            </details>
+                            @if (_mergeModeEnabled)
+                            {
+                                <div class="user-record__merge">
+                                    <label><input type="radio" name="merc-merge-survivor"
+                                                  checked="@(_survivorId == r.Id)"
+                                                  @onchange="@(_ => PickSurvivor(r.Id))"
+                                                  aria-label="Bevare @r.DisplayName" />Hovedkonto</label>
+                                    <label><input type="radio" name="merc-merge-donor"
+                                                  checked="@(_donorId == r.Id)"
+                                                  @onchange="@(_ => PickDonor(r.Id))"
+                                                  aria-label="Nedlæg @r.DisplayName" />Konto der nedlægges</label>
+                                </div>
+                            }
+                        </li>
+                    }
+                </ul>
+                @if (pageCount > 1)
+                {
+                    <nav class="user-pagination" aria-label="Sider i brugerlisten">
+                        <button type="button" class="merc-btn merc-btn--ghost" disabled="@(page == 1)" @onclick="() => _page = page - 1">Forrige</button>
+                        <span aria-live="polite">Side @(page) af @pageCount</span>
+                        <button type="button" class="merc-btn merc-btn--ghost" disabled="@(page == pageCount)" @onclick="() => _page = page + 1">Næste</button>
+                    </nav>
+                }
+            }
         </section>
 
         <details class="merc-users__stats">
@@ -165,189 +339,6 @@
                 </article>
             </div>
         </details>
-
-        @if (_mergeModeEnabled)
-        {
-            <section class="merc-panel merc-users__merge-panel" aria-labelledby="merge-heading">
-                <h2 id="merge-heading" class="merc-users__panel-title">Sammenlæg to brugere</h2>
-                <p class="merc-hint merc-hint--block">
-                    Vælg de to konti i listen. Login fra den nedlagte konto flyttes til hovedkontoen, som beholder sit bruger-ID.
-                </p>
-                <dl class="merge-selection">
-                    <div><dt>Hovedkonto</dt><dd>@SelectionLabel(_survivorId)</dd></div>
-                    <div><dt>Konto der nedlægges</dt><dd>@SelectionLabel(_donorId)</dd></div>
-                </dl>
-                <div class="merc-users__merge-actions">
-                    <button type="button" class="merc-btn merc-btn--primary" @onclick="MergeAsync" disabled="@(_mergeBusy || !_mergeReady)">
-                        @(_mergeBusy ? "Sammenlægger…" : "Udfør sammenlægning")
-                    </button>
-                    <button type="button" class="merc-btn merc-btn--ghost" @onclick="ClearMergeSelection" disabled="@_mergeBusy">Nulstil valg</button>
-                </div>
-            </section>
-        }
-
-        @if (_roleEditUser is { } editUser)
-        {
-            <section class="merc-panel merc-users__roles-panel" aria-labelledby="roles-heading">
-                <h2 id="roles-heading" class="merc-users__panel-title" tabindex="-1" @ref="_roleHeading">Roller for @editUser.DisplayName</h2>
-                <p class="merc-hint merc-hint--block">
-                    Markér roller der skal tildeles. Ukendte rollenavne oprettes automatisk.
-                    Sidste Admin kan ikke miste Admin-rollen.
-                </p>
-                <div class="merc-users__role-checks" role="group" aria-label="Roller">
-                    @foreach (var roleName in RoleCheckboxOptions())
-                    {
-                        <label class="merc-users__role-check">
-                            <input type="checkbox"
-                                   checked="@_roleEditSelected.Contains(roleName)"
-                                   disabled="@_roleBusy"
-                                   @onchange="e => ToggleRoleDraft(roleName, e)" />
-                            <span>@roleName</span>
-                        </label>
-                    }
-                </div>
-                <div class="merc-users__role-new">
-                    <label class="merc-label" for="new-role-name">Tilføj ny rolle</label>
-                    <div class="merc-users__role-new-row">
-                        <input id="new-role-name"
-                               class="merc-input"
-                               placeholder="fx EquipmentManager"
-                               disabled="@_roleBusy"
-                               @bind="_newRoleName"
-                               @bind:event="oninput"
-                               @onkeydown="OnNewRoleKeyDown" />
-                        <button type="button"
-                                class="merc-btn merc-btn--ghost"
-                                disabled="@(_roleBusy || string.IsNullOrWhiteSpace(_newRoleName))"
-                                @onclick="AddNewRoleDraft">
-                            Tilføj
-                        </button>
-                    </div>
-                </div>
-                <div class="merc-users__merge-actions">
-                    <button type="button" class="merc-btn merc-btn--primary" @onclick="SaveRolesAsync" disabled="@_roleBusy">
-                        @(_roleBusy ? "Gemmer…" : "Gem roller")
-                    </button>
-                    <button type="button" class="merc-btn merc-btn--ghost" @onclick="CancelRoleEdit" disabled="@_roleBusy">Annuller</button>
-                </div>
-            </section>
-        }
-
-        @if (visibleRows.Count == 0)
-        {
-            <div class="merc-panel merc-users__empty">
-                @(_rows.Count == 0 ? "Der er endnu ingen brugere." : "Ingen brugere matcher din søgning. Prøv et andet navn, en e-mail eller et bruger-ID.")
-            </div>
-        }
-        else
-        {
-            @if (pageCount > 1)
-            {
-                <nav class="user-pagination" aria-label="Sider i brugerlisten">
-                    <button type="button" class="merc-btn merc-btn--ghost" disabled="@(page == 1)" @onclick="() => _page = page - 1">Forrige</button>
-                    <span aria-live="polite">Side @(page) af @pageCount</span>
-                    <button type="button" class="merc-btn merc-btn--ghost" disabled="@(page == pageCount)" @onclick="() => _page = page + 1">Næste</button>
-                </nav>
-            }
-            <div class="merc-users__table-wrap" role="region" aria-label="Brugerliste" tabindex="0">
-            <table class="table table-sm merc-users__table">
-                <thead>
-                <tr>
-                    @if (_mergeModeEnabled)
-                    {
-                        <th class="merc-users__th-radio" scope="col">Beholde<br/><span class="merc-users__th-sub">(sub)</span></th>
-                        <th class="merc-users__th-radio" scope="col">Nedlægges<br/><span class="merc-users__th-sub">(donor)</span></th>
-                    }
-                    <th scope="col" aria-sort="@SortAria(UserSort.Name)">@SortButton("Navn", UserSort.Name)</th>
-                    <th scope="col" aria-sort="@SortAria(UserSort.Email)">@SortButton("E-mail", UserSort.Email)</th>
-                    <th scope="col" aria-sort="@SortAria(UserSort.CreatedAt)">@SortButton("Oprettet", UserSort.CreatedAt)</th>
-                    <th scope="col" aria-sort="@SortAria(UserSort.Platform)">@SortButton("Platform", UserSort.Platform)</th>
-                    <th scope="col" aria-sort="@SortAria(UserSort.Providers)">@SortButton("Providers", UserSort.Providers)</th>
-                    <th scope="col" aria-sort="@SortAria(UserSort.TwoFactor)">@SortButton("2FA", UserSort.TwoFactor)</th>
-                    <th scope="col" aria-sort="@SortAria(UserSort.Clients)">@SortButton("OAuth-klienter", UserSort.Clients)</th>
-                    <th scope="col" aria-sort="@SortAria(UserSort.Roles)">@SortButton("Roller", UserSort.Roles)</th>
-                    <th scope="col" aria-sort="@SortAria(UserSort.Status)">@SortButton("Status", UserSort.Status)</th>
-                    <th scope="col" class="merc-users__th-actions">Handling</th>
-                </tr>
-                </thead>
-                <tbody>
-                @foreach (var r in visibleRows.Skip((page - 1) * PageSize).Take(PageSize))
-                {
-                    <tr @key="r.Id">
-                        @if (_mergeModeEnabled)
-                        {
-                            <td class="merc-users__td-radio">
-                                <input type="radio" name="merc-merge-survivor"
-                                       checked="@(_survivorId == r.Id)"
-                                       @onchange="@(_ => PickSurvivor(r.Id))"
-                                       aria-label="Bevare @r.DisplayName" />
-                            </td>
-                            <td class="merc-users__td-radio">
-                                <input type="radio" name="merc-merge-donor"
-                                       checked="@(_donorId == r.Id)"
-                                       @onchange="@(_ => PickDonor(r.Id))"
-                                       aria-label="Nedlæg @r.DisplayName" />
-                            </td>
-                        }
-                        <td>
-                            <span class="merc-users__name">@r.DisplayName</span>
-                            <code class="merc-users__id" title="@r.Id.ToString()">@ShortId(r.Id)</code>
-                        </td>
-                        <td>@(r.Email ?? "—")</td>
-                        <td class="merc-users__date" title="@FormatCreatedAtUtc(r.CreatedAt)">@FormatCreatedAt(r.CreatedAt)</td>
-                        <td class="merc-users__meta-cell">@r.PlatformLabel</td>
-                        <td class="merc-users__meta-cell">@FormatProviders(r)</td>
-                        <td class="merc-users__meta-cell">@r.TwoFactor</td>
-                        <td class="merc-users__meta-cell">@FormatClients(r)</td>
-                        <td class="merc-users__roles-cell">
-                            @if (r.RoleNames.Count == 0)
-                            {
-                                <span class="merc-users__empty-roles">—</span>
-                            }
-                            else
-                            {
-                                <ul class="merc-users__role-chips" role="list">
-                                    @foreach (var role in r.RoleNames)
-                                    {
-                                        <li><span class="merc-badge merc-badge--count">@role</span></li>
-                                    }
-                                </ul>
-                            }
-                        </td>
-                        <td>
-                            @if (r.IsDisabled)
-                            {
-                                <span class="merc-badge merc-badge--muted">Deaktiveret</span>
-                            }
-                            else
-                            {
-                                <span class="merc-badge merc-badge--ok">Aktiv</span>
-                            }
-                        </td>
-                        <td class="merc-users__actions">
-                            <button type="button"
-                                    class="merc-btn merc-btn--ghost merc-btn--sm"
-                                    aria-label="Redigér roller for @r.DisplayName"
-                                    disabled="@(_roleBusy || _deleteBusy)"
-                                    aria-pressed="@(_roleEditUser?.Id == r.Id ? "true" : "false")"
-                                    @onclick="@(() => BeginRoleEdit(r))">
-                                Roller
-                            </button>
-                            <button type="button"
-                                    class="merc-btn merc-btn--danger merc-btn--sm"
-                                    aria-label="Slet @r.DisplayName"
-                                    disabled="@(_deleteBusy || _roleBusy || r.Id == _myUserId)"
-                                    title="@(r.Id == _myUserId ? "Du kan ikke slette dig selv her." : "")"
-                                    @onclick="@(() => DeleteRowAsync(r))">
-                                Slet
-                            </button>
-                        </td>
-                    </tr>
-                }
-                </tbody>
-            </table>
-            </div>
-        }
     }
 </div>
 
@@ -442,12 +433,6 @@
         var state = await AuthState.GetAuthenticationStateAsync();
         var sub = state.User.FindFirstValue(ClaimTypes.NameIdentifier);
         _ = Guid.TryParse(sub, out _myUserId);
-    }
-
-    private static string ShortId(Guid id)
-    {
-        var s = id.ToString();
-        return s[..8] + "…";
     }
 
     private IReadOnlyList<Row> GetVisibleRows()
@@ -568,23 +553,6 @@
             _sortDescending = sort == UserSort.CreatedAt;
         }
     }
-
-    private string? SortAria(UserSort sort) =>
-        _sort != sort ? null : _sortDescending ? "descending" : "ascending";
-
-    private RenderFragment SortButton(string label, UserSort sort) => builder =>
-    {
-        builder.OpenElement(0, "button");
-        builder.AddAttribute(1, "type", "button");
-        builder.AddAttribute(2, "class", $"merc-users__sort{(_sort == sort ? " merc-users__sort--active" : string.Empty)}");
-        builder.AddAttribute(3, "onclick", EventCallback.Factory.Create(this, () => SetSort(sort)));
-        builder.AddContent(4, label);
-        builder.OpenElement(5, "span");
-        builder.AddAttribute(6, "aria-hidden", "true");
-        builder.AddContent(7, _sort == sort ? (_sortDescending ? "↓" : "↑") : string.Empty);
-        builder.CloseElement();
-        builder.CloseElement();
-    };
 
     private void PickSurvivor(Guid id)
     {

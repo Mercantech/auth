@@ -1,32 +1,31 @@
 @page "/Admin/Mcp"
-@attribute [Authorize(Roles = "Admin")]
+@attribute [Authorize(Roles = "Admin", Policy = MfaPolicies.FullSession)]
 @using Auth.API.Options
 @using Microsoft.Extensions.Options
+@using Microsoft.JSInterop
 @inject IOptionsSnapshot<McpOptions> McpOptions
 @inject NavigationManager Nav
+@inject IJSRuntime Js
 
 <PageTitle>MCP — undervisning &amp; drift</PageTitle>
 
 <div class="merc-page merc-mcp">
     <header class="merc-mcp__hero">
         <div class="merc-mcp__hero-copy">
-            <p class="merc-mcp__eyebrow">Cursor · Model Context Protocol · undervisning</p>
-            <h1>Når AI’en får nøgler til Auth</h1>
+            <h1>MCP i Cursor</h1>
             <p class="merc-mcp__lead">
-                MCP er broen mellem chatten og denne platform: i stedet for at elever (eller du) klikker rundt i Admin,
-                kan Cursor kalde navngivne <em>tools</em> — oprette OAuth-klienter, hente manifestet, liste brugere —
-                med samme API-nøgle-mønster som Dokploy.
+                Med Model Context Protocol kan Cursor hente Auth-manifestet og bruge en API-nøgle til at
+                oprette OAuth-klienter og læse brugerlisten. Du genkender nøglemønsteret fra Dokploy.
             </p>
             <div class="merc-mcp__hero-actions">
-                <a class="merc-btn merc-btn--primary" href="https://auth-spa.mercantec.tech/mcp.html" target="_blank" rel="noopener">
-                    Elev-side (SPA) →
-                </a>
+                <a class="merc-btn merc-btn--primary" href="/Admin/Mcp#opsætning">Opsæt MCP</a>
+                <a class="merc-btn merc-btn--ghost" href="https://auth-spa.mercantec.tech/mcp.html" target="_blank" rel="noopener">Åbn elevsiden</a>
                 <a class="merc-btn merc-btn--ghost" href="/.well-known/mercantec-auth.json" target="_blank" rel="noopener">Manifest</a>
                 <a class="merc-btn merc-btn--ghost" href="/Admin/Clients">Klienter</a>
             </div>
         </div>
         <aside class="merc-mcp__hero-aside" aria-label="Serverstatus">
-            <p class="merc-mcp__aside-title">Drift lige nu</p>
+            <h2 class="merc-mcp__aside-title">Serverkonfiguration</h2>
             <dl class="merc-mcp__status-dl">
                 <div>
                     <dt>API-nøgle</dt>
@@ -56,24 +55,58 @@
             }
             else
             {
-                <p class="merc-hint">Nøglen er live — behandle den som root.</p>
+                <p class="merc-hint">Nøglen giver administratoradgang.</p>
             }
         </aside>
     </header>
 
     <nav class="merc-mcp__toc" aria-label="Indhold på siden">
         <span class="merc-mcp__toc-label">Spring til</span>
-        <a href="#fortælling">Fortælling</a>
-        <a href="#flow">Flow</a>
-        <a href="#pensum">Pensum / tools</a>
-        <a href="#workshop">Workshop</a>
-        <a href="#opsætning">Opsætning</a>
-        <a href="#sikkerhed">Sikkerhed</a>
+        <a href="/Admin/Mcp#opsætning">Opsætning</a>
+        <a href="/Admin/Mcp#endepunkter">Endepunkter</a>
+        <a href="/Admin/Mcp#fortælling">AI-prompt og MCP</a>
+        <a href="/Admin/Mcp#flow">Flow</a>
+        <a href="/Admin/Mcp#pensum">Pensum / tools</a>
+        <a href="/Admin/Mcp#workshop">Workshop</a>
+        <a href="/Admin/Mcp#sikkerhed">Sikkerhed</a>
     </nav>
+
+    <section class="merc-panel" id="opsætning" aria-labelledby="setup-h">
+        <div class="merc-panel__head">
+            <h2 id="setup-h">Opsætning for lærer og drift</h2>
+        </div>
+        <ol class="merc-mcp__steps">
+            <li>Byg pakken: <code>cd mcp &amp;&amp; npm install &amp;&amp; npm run build</code></li>
+            <li>Brug Auth-tjenestens nøgle fra <code>Mcp__ApiKey</code> i Dokploy som <code>AUTH_MCP_API_KEY</code> i dit lokale miljø.</li>
+            <li>Cursor <code>mcp.json</code> — se eksempel nedenfor. Genstart MCP-serveren.</li>
+        </ol>
+        <div class="mcp-snippet-bar">
+            <strong>mcp.json</strong>
+            <button type="button" class="mcp-copy" @onclick='() => CopyAsync("setup", _mcpJsonExample)'>Kopiér konfiguration</button>
+        </div>
+        <pre class="merc-mcp__code" tabindex="0"><code>@_mcpJsonExample</code></pre>
+        <p class="mcp-copy-status" role="status">@(_copyTarget == "setup" ? _copyMessage : null)</p>
+    </section>
+
+    <section class="merc-panel" id="endepunkter" aria-labelledby="endpoints-h">
+        <div class="merc-panel__head">
+            <h2 id="endpoints-h">Endepunkter</h2>
+        </div>
+        <dl class="mcp-endpoints">
+            <dt><a href="/health" data-enhance-nav="false">Driftsstatus</a></dt>
+            <dd><code>GET /health</code></dd>
+            <dt><a href="/.well-known/mercantec-auth.json" data-enhance-nav="false">Integrationsmanifest</a></dt>
+            <dd><code>GET /.well-known/mercantec-auth.json</code></dd>
+            <dt><a href="/.well-known/openid-configuration" data-enhance-nav="false">OpenID-konfiguration</a></dt>
+            <dd><code>GET /.well-known/openid-configuration</code></dd>
+            <dt>Administrations-API</dt>
+            <dd><code>/api/admin/*</code> med <code>x-api-key</code> eller Admin-JWT.</dd>
+        </dl>
+    </section>
 
     <section class="merc-panel merc-mcp__story" id="fortælling" aria-labelledby="story-h">
         <div class="merc-panel__head">
-            <h2 id="story-h">To historier, én platform</h2>
+            <h2 id="story-h">AI-prompt og MCP i undervisningen</h2>
             <p class="merc-panel__sub">Hjælp eleverne til at skelne «skriv kode» fra «kald platformen»</p>
         </div>
         <div class="merc-mcp__compare">
@@ -132,7 +165,7 @@
 
     <section class="merc-panel" id="pensum" aria-labelledby="pensum-h">
         <div class="merc-panel__head">
-            <h2 id="pensum-h">Pensumkort — tools i v1</h2>
+            <h2 id="pensum-h">Pensum og tools i v1</h2>
             <p class="merc-panel__sub">Tre fag. Discovery først, admin når nøglen er på plads.</p>
         </div>
         <div class="merc-mcp__tool-groups">
@@ -172,43 +205,26 @@
 
     <section class="merc-panel merc-mcp__workshop" id="workshop" aria-labelledby="workshop-h">
         <div class="merc-panel__head">
-            <h2 id="workshop-h">Workshop-prompts (klar til tavlen)</h2>
+            <h2 id="workshop-h">Workshop i Cursor</h2>
             <p class="merc-panel__sub">Kopiér ind i Cursor — start med A uden nøgle</p>
         </div>
         <div class="merc-mcp__exercises">
-            <article>
-                <span class="merc-mcp__ex-label">A · Discovery</span>
-                <pre class="merc-mcp__ex-pre">Brug Mercantec Auth MCP: kør auth_health og auth_get_manifest.
-Opsummér issuer, audience og mcp-blokkens krav til x-api-key.</pre>
-            </article>
-            <article>
-                <span class="merc-mcp__ex-label">B · Ny klient</span>
-                <pre class="merc-mcp__ex-pre">Opret offentlig OAuth-klient med PKCE.
-client_id: workshop-XXXX — tilføj redirect https://localhost:5173/callback
-Vis klienten med auth_get_client.</pre>
-            </article>
-            <article>
-                <span class="merc-mcp__ex-label">C · Wire SPA</span>
-                <pre class="merc-mcp__ex-pre">Jeg har client_id workshop-XXXX. Hent manifestet og generér
-minimal Vite PKCE-login med den præcise redirect_uri.</pre>
-            </article>
+            @foreach (var exercise in Workshop)
+            {
+                <article>
+                    <div class="mcp-snippet-bar">
+                        <h3>@exercise.Title</h3>
+                        <button class="mcp-copy" type="button" aria-label="Kopiér øvelse @exercise.Title" @onclick="() => CopyAsync(exercise.Title, exercise.Text)">Kopiér</button>
+                    </div>
+                    <pre class="merc-mcp__ex-pre">@exercise.Text</pre>
+                    <p class="mcp-copy-status" role="status">@(_copyTarget == exercise.Title ? _copyMessage : null)</p>
+                </article>
+            }
         </div>
         <p class="merc-hint merc-hint--block">
             Efter timen: slet workshop-klienter under <a href="/Admin/Clients">Klienter</a> eller via <code>auth_delete_client</code>.
             Elev-materiale med mermaid-flow: <a href="https://auth-spa.mercantec.tech/mcp.html" target="_blank" rel="noopener">auth-spa …/mcp.html</a>.
         </p>
-    </section>
-
-    <section class="merc-panel" id="opsætning" aria-labelledby="setup-h">
-        <div class="merc-panel__head">
-            <h2 id="setup-h">Opsætning (lærer / drift)</h2>
-        </div>
-        <ol class="merc-mcp__steps">
-            <li>Byg pakken: <code>cd mcp &amp;&amp; npm install &amp;&amp; npm run build</code></li>
-            <li>Dokploy Auth: <code>Mcp__ApiKey=&lt;stærk-nøgle&gt;</code> (allerede sat i prod hvis I fulgte MCP-udrulningen).</li>
-            <li>Cursor <code>mcp.json</code> — se eksempel nedenfor. Genstart MCP-serveren.</li>
-        </ol>
-        <pre class="merc-mcp__code" tabindex="0"><code>@_mcpJsonExample</code></pre>
     </section>
 
     <section class="merc-panel" id="sikkerhed" aria-labelledby="sec-h">
@@ -242,23 +258,45 @@ minimal Vite PKCE-login med den præcise redirect_uri.</pre>
 </div>
 
 @code {
+    private static readonly (string Title, string Text)[] Workshop =
+    [
+        ("A · Discovery", "Brug Mercantec Auth MCP: kør auth_health og auth_get_manifest.\nOpsummér issuer, audience og mcp-blokkens krav til x-api-key."),
+        ("B · Ny klient", "Opret offentlig OAuth-klient med PKCE.\nclient_id: workshop-XXXX — tilføj redirect https://localhost:5173/callback\nVis klienten med auth_get_client."),
+        ("C · Wire SPA", "Jeg har client_id workshop-XXXX. Hent manifestet og generér\nminimal Vite PKCE-login med den præcise redirect_uri."),
+    ];
+    private string? _copyTarget;
+    private string? _copyMessage;
     private bool _apiKeyConfigured;
     private string _baseUrl = "";
     private string _mcpJsonExample = "";
+
+    private async Task CopyAsync(string target, string text)
+    {
+        try
+        {
+            await Js.InvokeVoidAsync("mercAuth.copyText", text);
+            _copyMessage = "Kopieret til udklipsholderen.";
+        }
+        catch (JSException)
+        {
+            _copyMessage = "Markér teksten og kopiér den manuelt.";
+        }
+        _copyTarget = target;
+    }
 
     protected override void OnInitialized()
     {
         _apiKeyConfigured = !string.IsNullOrWhiteSpace(McpOptions.Value.ApiKey);
         _baseUrl = Nav.BaseUri.TrimEnd('/');
         _mcpJsonExample =
-            """
+            $$"""
             {
               "mcpServers": {
                 "mercantec-auth": {
                   "command": "node",
                   "args": ["<sti-til-repo>/mcp/build/index.js"],
                   "env": {
-                    "AUTH_BASE_URL": "https://auth.mercantec.tech",
+                    "AUTH_BASE_URL": "{{_baseUrl}}",
                     "AUTH_MCP_API_KEY": "${env:AUTH_MCP_API_KEY}"
                   }
                 }

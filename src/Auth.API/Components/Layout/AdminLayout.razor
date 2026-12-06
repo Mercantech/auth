@@ -1,0 +1,19 @@
+@inherits LayoutComponentBase
+@layout MainLayout
+@inject Auth.API.Hosting.StaticAssetUrls AssetUrls
+
+<div class="admin-workspace">
+    <aside class="admin-workspace__rail">
+        <img class="admin-workspace__art" src="@AssetUrls.For("/brand/auth-login-portal.webp")"
+             alt="" width="900" height="1200" />
+        <nav class="admin-workspace__nav" aria-labelledby="admin-navigation-title">
+            <p id="admin-navigation-title">Administration</p>
+            <div class="admin-workspace__links">
+                <AdminLinks />
+            </div>
+        </nav>
+    </aside>
+    <div class="admin-workspace__content">
+        @Body
+    </div>
+</div>

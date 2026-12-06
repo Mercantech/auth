@@ -1,0 +1,49 @@
+.merc-mcp { --mcp-rule: color-mix(in srgb, var(--merc-muted) 24%, var(--merc-card)); min-width: 0; }
+.merc-mcp__hero { grid-template-columns: minmax(0, 1.6fr) minmax(15rem, 1fr); align-items: center; gap: clamp(1rem, 3vw, 2.3rem); }
+.merc-mcp .merc-mcp__hero-aside {
+    border: 0; border-radius: .5rem; background: var(--merc-accent-hover); color: #fff; box-shadow: none; padding: 1.2rem;
+}
+.merc-mcp .merc-mcp__aside-title { color: inherit; font-size: 1.05rem; text-transform: none; letter-spacing: -.02em; }
+.merc-mcp .merc-mcp__status-dl { gap: .4rem; }
+.merc-mcp .merc-mcp__status-dl > div { grid-template-columns: 5rem minmax(0,1fr); align-items: baseline; }
+.merc-mcp .merc-mcp__status-dl dt { color: #dce9e7; font-size: .82rem; text-transform: none; letter-spacing: 0; }
+.merc-mcp__hero-aside code, .merc-mcp__hero-aside .merc-hint { color: #e8f4ef; }
+.merc-mcp__hero-aside .merc-hint { margin: .75rem 0 0; }
+.merc-mcp .merc-mcp__pill { background: #e7f2eb; color: #264331; border: 0; }
+.merc-mcp .merc-mcp__pill--warn { background: #ffdfc8; color: #693817; }
+.merc-mcp .merc-mcp__hero-actions .merc-btn { margin: 0; border-width: 1px; border-radius: .35rem; box-shadow: none; font-size: .88rem; text-transform: none; letter-spacing: 0; }
+.merc-mcp .merc-mcp__toc { border: 0; border-block: 1px solid var(--mcp-rule); background: transparent; gap: .2rem .95rem; padding: .55rem .1rem; }
+.merc-mcp .merc-mcp__toc a { padding: .25rem 0; color: var(--merc-accent-hover); text-decoration: underline; text-underline-offset: .2em; }
+.merc-mcp > section { scroll-margin-block-start: 7rem; min-width: 0; }
+.merc-page.merc-mcp > .merc-panel { margin-bottom: 1.15rem; padding: clamp(1rem, 3vw, 1.5rem); border: 1px solid var(--mcp-rule); border-radius: .5rem; box-shadow: none; }
+.merc-mcp .merc-panel__head { margin-bottom: .9rem; padding-bottom: 0; border: 0; }
+.merc-mcp .merc-panel__head h2 { font-size: 1.21rem; }
+.merc-mcp .merc-panel__sub { margin: 0; }
+.mcp-endpoints { display: grid; grid-template-columns: auto 1fr; gap: .5rem 1.25rem; margin: 0; }
+.mcp-endpoints dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.mcp-endpoints a { color: var(--merc-accent-hover); text-underline-offset: .2em; }
+.mcp-snippet-bar { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem 1rem; justify-content: space-between; margin-bottom: .35rem; }
+.mcp-snippet-bar h3, .mcp-snippet-bar strong { margin: 0; color: var(--merc-ink); font: 750 .96rem var(--merc-font-display); }
+.mcp-copy { background: var(--merc-card); color: var(--merc-accent-hover); border: 1px solid var(--mcp-rule); border-radius: .3rem; padding: .35rem .7rem; min-height: 2.5rem; font: inherit; font-size: .84rem; font-weight: 650; }
+.mcp-copy:hover { border-color: var(--merc-accent); }
+.mcp-copy-status { margin: .3rem 0 0; font-size: .85rem; }
+.mcp-copy-status:empty { margin: 0; }
+.merc-mcp .merc-mcp__code, .merc-mcp .merc-mcp__ex-pre { max-width: 100%; margin: 0; border: 0; border-radius: .35rem; box-shadow: none; overflow-wrap: anywhere; }
+.merc-mcp .merc-mcp__pipeline { gap: 0; }
+.merc-mcp .merc-mcp__pipeline > li { border: 0; border-top: 1px solid var(--mcp-rule); border-radius: 0; box-shadow: none; padding: .7rem .1rem; }
+.merc-mcp .merc-mcp__pipeline > li:first-child { border-top: 0; }
+.merc-mcp .merc-mcp__pipe-num { border: 0; border-radius: 50%; }
+.merc-mcp .merc-mcp__compare-card, .merc-mcp .merc-mcp__tool-card { min-width: 0; border: 0; border-inline-start: 2px solid var(--mcp-rule); border-radius: 0; box-shadow: none; background: transparent; }
+.merc-mcp .merc-mcp__compare-card--mcp, .merc-mcp .merc-mcp__compare-card--good { border-color: var(--merc-accent); }
+.merc-mcp .merc-mcp__compare-card--bad, .merc-mcp .merc-mcp__compare-card--prompt { border-color: var(--merc-warm-pop); }
+.merc-mcp .merc-mcp__tool-card code { overflow-wrap: anywhere; }
+@media (max-width: 52rem) {
+    .merc-mcp .merc-mcp__hero { grid-template-columns: 1fr; }
+    .merc-mcp .merc-mcp__tool-groups { grid-template-columns: 1fr; }
+}
+@media (max-width: 38rem) {
+    .mcp-endpoints { grid-template-columns: 1fr; gap: .12rem; }
+    .mcp-endpoints dd:not(:last-child) { margin-bottom: .6rem; }
+    .merc-mcp .merc-mcp__compare { grid-template-columns: 1fr; }
+    .merc-mcp .merc-mcp__toc { gap: .25rem .75rem; }
+}
