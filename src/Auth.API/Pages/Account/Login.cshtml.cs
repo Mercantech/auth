@@ -8,10 +8,11 @@ namespace Auth.API.Pages.Account;
 public sealed record EntryPasskey(string Operation, string? ReturnUrl);
 public sealed record LoginChoiceGroup(LoginModel Login, IReadOnlyList<ClientLoginMethod> Methods, bool CollapseEmail = false);
 
-public class LoginModel : PageModel
+public class LoginModel(RememberedEmailPreference emailPreference) : PageModel
 {
     internal const string RetryEmailKey = "LoginRetryEmail";
     internal const string RetryClientKey = "LoginRetryClient";
+    internal const string RetryRememberEmailKey = "LoginRetryRememberEmail";
 
     private static readonly ClientLoginMethod[] DisplayOrder =
     [
@@ -26,7 +27,11 @@ public class LoginModel : PageModel
     [BindProperty(SupportsGet = true)]
     public string? Error { get; set; }
 
-    public string? RetryEmail { get; private set; }
+    public string? Email { get; private set; }
+    public bool HasRememberedEmail { get; private set; }
+    public bool RememberEmail { get; private set; }
+    public bool KeepRememberedEmail { get; private set; }
+    public string ClientId => LoginBrandingUrls.ClientIdFromReturnUrlOrCookie(ReturnUrl, HttpContext);
 
     public IReadOnlyList<ClientLoginMethod> AvailableMethods { get; private set; } = [];
     public ClientLoginMethod? RecentMethod { get; private set; }
@@ -51,17 +56,17 @@ public class LoginModel : PageModel
     public string ForgotPasswordLink =>
         LoginBrandingUrls.ForgotPassword(
             ReturnUrl,
-            clientId: LoginBrandingUrls.ClientIdFromReturnUrlOrCookie(ReturnUrl, HttpContext));
+            clientId: ClientId);
 
     public string ConfirmEmailSentLink =>
         LoginBrandingUrls.ConfirmEmailSent(
             ReturnUrl,
-            clientId: LoginBrandingUrls.ClientIdFromReturnUrlOrCookie(ReturnUrl, HttpContext));
+            clientId: ClientId);
 
     public string RegisterLink =>
         LoginBrandingUrls.Register(
             ReturnUrl,
-            clientId: LoginBrandingUrls.ClientIdFromReturnUrlOrCookie(ReturnUrl, HttpContext));
+            clientId: ClientId);
 
     public string ChallengeUrl(string provider, string returnUrl, string? emailKind = null)
     {
@@ -77,9 +82,21 @@ public class LoginModel : PageModel
         AvailableMethods = DisplayOrder.Where(method => policy.IsAllowed(method.Id)).ToArray();
         var lastMethodId = LastLoginPreference.Read(HttpContext);
         RecentMethod = AvailableMethods.FirstOrDefault(method => method.Id == lastMethodId);
-        var email = TempData[RetryEmailKey] as string;
+        var retryEmail = TempData[RetryEmailKey] as string;
         var client = TempData[RetryClientKey] as string;
-        if (LocalLoginEnabled && Error == "invalid" && client == LoginBrandingUrls.ClientIdFromReturnUrlOrCookie(ReturnUrl, HttpContext))
-            RetryEmail = email;
+        var retryRememberEmail = TempData[RetryRememberEmailKey] is true;
+        if (!LocalLoginEnabled) return;
+
+        var savedEmail = emailPreference.Read(HttpContext);
+        Email = savedEmail;
+        HasRememberedEmail = savedEmail is not null;
+        RememberEmail = HasRememberedEmail;
+        if (Error == "invalid" && retryEmail is not null && client == ClientId)
+        {
+            Email = retryEmail;
+            RememberEmail = retryRememberEmail;
+        }
+        KeepRememberedEmail = RememberEmail && HasRememberedEmail
+            && string.Equals(Email, savedEmail, StringComparison.OrdinalIgnoreCase);
     }
 }

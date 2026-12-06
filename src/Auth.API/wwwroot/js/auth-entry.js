@@ -2,6 +2,24 @@
     const entry = document.querySelector(".auth-entry");
     if (!entry) return;
 
+    const remember = entry.querySelector('input[name="rememberEmail"]');
+    if (remember) {
+        const email = remember.form.elements.email;
+        const normalize = value => value.trim().toLowerCase();
+        let selectedEmail = normalize(email.defaultValue);
+        function clearChangedEmail() {
+            if (selectedEmail && normalize(email.value) !== selectedEmail) remember.checked = false;
+        }
+        remember.addEventListener("change", () => {
+            selectedEmail = normalize(email.value);
+            if (remember.checked) remember.value = "true";
+        });
+        email.addEventListener("input", clearChangedEmail);
+        email.addEventListener("change", clearChangedEmail);
+        remember.form.addEventListener("submit", clearChangedEmail);
+        clearChangedEmail();
+    }
+
     for (const input of entry.querySelectorAll('input[type="password"]')) {
         const field = document.createElement("div");
         field.className = "auth-entry__password-field";

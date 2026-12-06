@@ -32,6 +32,10 @@ public static class AccountEndpointExtensions
             .AllowAnonymous()
             .DisableAntiforgery();
 
+        app.MapPost("/account/forget-email", ForgetEmailAsync)
+            .AllowAnonymous()
+            .DisableAntiforgery();
+
         app.MapPost("/signup", HandleSignUpAsync)
             .AllowAnonymous()
             .DisableAntiforgery();
@@ -219,11 +223,27 @@ public static class AccountEndpointExtensions
         return Results.Redirect(target, permanent: false);
     }
 
+    private static async Task<IResult> ForgetEmailAsync(
+        HttpContext ctx, IAntiforgery antiforgery, RememberedEmailPreference preference, IReturnUrlValidator urls)
+    {
+        if (!await antiforgery.IsRequestValidAsync(ctx)) return Results.BadRequest();
+
+        var form = await ctx.Request.ReadFormAsync(ctx.RequestAborted);
+        var returnUrl = form["returnUrl"].ToString();
+        if (returnUrl.Length > 0 && !urls.IsSafePostLoginReturnUrl(returnUrl, ctx.Request))
+            return Results.BadRequest();
+
+        preference.Forget(ctx);
+        var login = LoginBrandingUrls.Login(returnUrl, clientId: form["client_id"].ToString());
+        return Results.LocalRedirect($"{ctx.Request.PathBase}{login}");
+    }
+
     private static async Task<IResult> HandleSignInAsync(
         HttpContext ctx,
         IAntiforgery antiforgery,
         AuthDbContext db,
         ILocalAccountService localAccounts,
+        RememberedEmailPreference emailPreference,
         IMfaGateService mfaGate,
         IOptions<MfaOptions> mfaOptions,
         IReturnUrlValidator returnUrlValidator)
@@ -252,15 +272,22 @@ public static class AccountEndpointExtensions
         if (!ctx.RequestServices.GetRequiredService<IOptions<AuthOptions>>().Value.EnableEmailPasswordLogin)
             return Results.Redirect(BrandedLogin(ctx, returnUrl, "local_disabled"));
 
+        email = email.Trim();
+        var sameAddress = string.Equals(emailPreference.Read(ctx), email, StringComparison.OrdinalIgnoreCase);
+        var choice = form["rememberEmail"].ToString();
+        var rememberEmail = choice == "true" || (choice == "keep" && sameAddress);
+        if (!rememberEmail && sameAddress)
+            emailPreference.Forget(ctx);
+
         var user = await localAccounts.FindUserForPasswordSignInAsync(email, ctx.RequestAborted);
         if (user is null)
-            return RetryPasswordLogin(ctx, returnUrl, email);
+            return RetryPasswordLogin(ctx, returnUrl, email, rememberEmail);
 
         if (user.LocalLogin is null)
             return Results.Redirect(BrandedLogin(ctx, returnUrl, "no_password"));
 
         if (!BCrypt.Net.BCrypt.Verify(password, user.LocalLogin.PasswordHash))
-            return RetryPasswordLogin(ctx, returnUrl, email);
+            return RetryPasswordLogin(ctx, returnUrl, email, rememberEmail);
 
         if (!user.EmailConfirmed)
             return Results.Redirect(BrandedLogin(ctx, returnUrl, "email_unconfirmed"));
@@ -283,7 +310,8 @@ public static class AccountEndpointExtensions
             returnUrl,
             mfaGate,
             mfaOptions,
-            [MercantecAuthClaims.AmrValues.Password]);
+            [MercantecAuthClaims.AmrValues.Password],
+            emailToRemember: rememberEmail ? email : null);
         if (mfaUrl is not null)
             return Results.Redirect(mfaUrl);
 
@@ -613,7 +641,7 @@ public static class AccountEndpointExtensions
     private static string BrandedLogin(HttpContext ctx, string? returnUrl, string? error) =>
         LoginBrandingUrls.Login(returnUrl, error, LoginBrandingUrls.ClientIdFromContext(ctx));
 
-    private static IResult RetryPasswordLogin(HttpContext ctx, string returnUrl, string email)
+    private static IResult RetryPasswordLogin(HttpContext ctx, string returnUrl, string email, bool rememberEmail)
     {
         var clientId = LoginBrandingUrls.ClientIdFromReturnUrlOrCookie(returnUrl, ctx);
         if (email.Length <= 254 && clientId.Length <= 200 && System.Net.Mail.MailAddress.TryCreate(email, out var address))
@@ -621,6 +649,7 @@ public static class AccountEndpointExtensions
             var temp = ctx.RequestServices.GetRequiredService<ITempDataDictionaryFactory>().GetTempData(ctx);
             temp[LoginModel.RetryEmailKey] = address.Address;
             temp[LoginModel.RetryClientKey] = clientId;
+            temp[LoginModel.RetryRememberEmailKey] = rememberEmail;
             temp.Save();
         }
         return Results.Redirect(BrandedLogin(ctx, returnUrl, "invalid"));
