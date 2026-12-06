@@ -1,0 +1,39 @@
+.merc-users__stats > summary {
+    width: fit-content;
+    max-width: 100%;
+    padding: .6rem 0;
+    color: var(--merc-accent);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.merc-users__stats[open] > summary {
+    margin-bottom: .5rem;
+}
+
+.merge-selection {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem 2rem;
+    margin-bottom: 1rem;
+}
+
+.merge-selection dt {
+    color: var(--merc-muted);
+    font-size: .8rem;
+}
+
+.merge-selection dd {
+    margin: .2rem 0 0;
+    overflow-wrap: anywhere;
+}
+
+.user-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: .65rem;
+    margin: .75rem 0;
+    font-size: .88rem;
+}

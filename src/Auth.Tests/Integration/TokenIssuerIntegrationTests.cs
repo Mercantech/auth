@@ -68,7 +68,7 @@ public class TokenIssuerIntegrationTests(AuthIntegrationFixture fixture)
         Assert.Equal(
             MercantecAuthClaims.LoginMethodValues.Password,
             principal.FindFirstValue(MercantecAuthClaims.LoginMethod));
-        Assert.Contains(principal.Claims, c => c.Type == ClaimTypes.Role && c.Value == "User");
+        Assert.Contains(principal.Claims, c => c.Type == "role" && c.Value == "User");
     }
 
     [Fact]

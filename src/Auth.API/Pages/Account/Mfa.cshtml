@@ -1,59 +1,41 @@
 @page "/Account/Mfa"
-@model Auth.API.Pages.Account.MfaModel
-@using Microsoft.AspNetCore.Antiforgery
-@inject IAntiforgery Antiforgery
+@model MfaModel
 @{
     ViewData["Title"] = "Bekræft login";
-    ViewData["BrandSubtitle"] = "Bekræft for at fuldføre login";
-    var tokens = Antiforgery.GetAndStoreTokens(HttpContext);
 }
 
-<div class="auth-card">
+<div class="auth-card auth-entry">
     @await Html.PartialAsync("_LoginBrandHeader")
-    <h2 class="auth-headline">Anden faktor</h2>
-    <p class="auth-lead">Bekræft med authenticator-kode eller passkey.</p>
-
+    <h1 class="auth-headline">Bekræft dit login</h1>
     @if (!string.IsNullOrEmpty(Model.ErrorMessage))
     {
-        <div class="auth-alert" role="alert">@Model.ErrorMessage</div>
+        <div id="mfa-error" class="auth-alert" role="alert">@Model.ErrorMessage</div>
     }
-
-    <form method="post" action="@(Request.PathBase)/account/mfa/verify" class="auth-form">
-        <input type="hidden" name="__RequestVerificationToken" value="@tokens.RequestToken" />
-        <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
-        <div class="auth-field">
-            <label class="auth-label" for="code">Authenticator-kode</label>
-            <input id="code" name="code" class="auth-input" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="000000" required />
-        </div>
-        <button type="submit" class="auth-submit">Bekræft kode</button>
-    </form>
-
+    @if (Model.HasTotp)
+    {
+        <p class="auth-lead" id="code-hint">Åbn din authenticator-app, og indtast de seks cifre for din konto.</p>
+        <form method="post" action="@(Request.PathBase)/account/mfa/verify" asp-antiforgery="true">
+            <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+            <div class="auth-field">
+                <label class="auth-label" for="code">Engangskode</label>
+                <input id="code" name="code" class="auth-input auth-entry__code" inputmode="numeric" autocomplete="one-time-code"
+                       pattern="[0-9]{3} ?[0-9]{3}" maxlength="7" required
+                       aria-describedby="@(Model.Error == "invalid" ? "code-hint mfa-error" : "code-hint")" />
+            </div>
+            <button type="submit" class="auth-submit">Bekræft kode</button>
+        </form>
+    }
     @if (Model.HasPasskeys)
     {
-        <div class="auth-divider" role="separator"><span>eller</span></div>
-        <button type="button" class="auth-action auth-action--passkey" id="mfa-passkey-btn" data-return-url="@Model.ReturnUrl">
-            <span class="auth-action__icon" aria-hidden="true">
-                @await Html.PartialAsync("_SecurityIcon", "passkey")
-            </span>
-            <span class="auth-action__body">
-                <span class="auth-action__name">Bekræft med passkey</span>
-                <span class="auth-action__hint">Samme enhed som ved registrering under Sikkerhed</span>
-            </span>
-            <svg class="auth-action__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
-        </button>
+        @if (Model.HasTotp)
+        {
+            <div class="auth-divider"><span>eller</span></div>
+        }
+        @await Html.PartialAsync("_EntryPasskey", new EntryPasskey("assert", Model.ReturnUrl))
+    }
+    @if (!Model.HasPasskeys && !Model.HasTotp)
+    {
+        <p class="auth-lead">Dine sikkerhedsindstillinger er ændret. Start login igen for at fortsætte.</p>
+        <a class="auth-btn auth-btn--primary" href="@Model.RestartLink">Start login igen</a>
     }
 </div>
-
-@if (Model.HasPasskeys)
-{
-    <script src="@(Request.PathBase)/js/passkeys.js"></script>
-    <script>
-        document.getElementById("mfa-passkey-btn")?.addEventListener("click", () => {
-            window.MercantecPasskeys.assertForMfa(
-                "@(Request.PathBase)/account/passkeys/assert/options",
-                "@(Request.PathBase)/account/passkeys/assert/complete",
-                document.querySelector('input[name="__RequestVerificationToken"]').value,
-                document.getElementById("mfa-passkey-btn").dataset.returnUrl);
-        });
-    </script>
-}

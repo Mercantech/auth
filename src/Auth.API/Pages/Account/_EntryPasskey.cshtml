@@ -1,0 +1,20 @@
+@model EntryPasskey
+@using Microsoft.AspNetCore.Antiforgery
+@inject IAntiforgery Antiforgery
+@{
+    var isChallenge = Model.Operation == "assert";
+    var endpoint = $"{Context.Request.PathBase}/account/passkeys/{Model.Operation}";
+}
+
+<button type="button" class="auth-action auth-action--passkey" id="@(isChallenge ? "mfa-passkey-btn" : "passkey-login-btn")"
+        data-passkey-endpoint="@endpoint" data-passkey-operation="@Model.Operation" data-return-url="@(Model.ReturnUrl ?? "/")"
+        data-token="@Antiforgery.GetAndStoreTokens(Context).RequestToken">
+    <span class="auth-action__icon" aria-hidden="true">@await Html.PartialAsync("_SecurityIcon", "passkey")</span>
+    <span class="auth-action__body">
+        <span class="auth-action__name">@(isChallenge ? "Bekræft med passkey" : "Log ind med passkey")</span>
+        <span class="auth-action__hint">Brug fx Face ID, Windows Hello eller en sikkerhedsnøgle.</span>
+    </span>
+</button>
+<p class="auth-entry__passkey-status" role="status" aria-live="polite"></p>
+<noscript><p class="auth-lead">Slå JavaScript til i browseren for at bruge en passkey.</p></noscript>
+<script src="@(Context.Request.PathBase)/js/passkeys.js" defer></script>

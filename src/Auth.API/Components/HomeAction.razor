@@ -1,0 +1,12 @@
+<a class="home-action" href="@Href" data-enhance-nav="false">
+    <span class="home-action__icon"><img src="@($"/icons/bootstrap/{Icon}.svg")" width="24" height="24" alt="" /></span>
+    <span class="home-action__text"><strong>@Title</strong><span>@Description</span></span>
+    <img class="home-action__arrow" src="/icons/bootstrap/arrow-right.svg" width="20" height="20" alt="" />
+</a>
+
+@code {
+    [Parameter, EditorRequired] public string Href { get; set; } = "";
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public string Description { get; set; } = "";
+    [Parameter, EditorRequired] public string Icon { get; set; } = "";
+}

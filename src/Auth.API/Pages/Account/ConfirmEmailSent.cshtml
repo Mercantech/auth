@@ -1,44 +1,44 @@
 @page "/Account/ConfirmEmailSent"
 @model ConfirmEmailSentModel
-@using Microsoft.AspNetCore.Antiforgery
-@inject IAntiforgery Antiforgery
 @{
+    var hasEmail = !string.IsNullOrWhiteSpace(Model.Email);
+    var sent = Model.Status is "sent" or "resent";
     ViewData["Title"] = "Bekræft e-mail";
-    ViewData["BrandSubtitle"] = "Tjek din indbakke";
-    var tokens = Antiforgery.GetAndStoreTokens(HttpContext);
 }
 
-<div class="auth-card">
+<div class="auth-card auth-entry">
     @await Html.PartialAsync("_LoginBrandHeader")
-
-    <h2 class="auth-headline">Tjek din e-mail</h2>
-    <p class="auth-lead">@Model.StatusMessage</p>
-
-    @if (!string.IsNullOrEmpty(Model.Email))
+    <h1 class="auth-headline">@(sent ? "Tjek din indbakke" : "Bekræft din e-mail")</h1>
+    @if (Model.Status is "invalid" or "rate_limit")
     {
-        <p class="auth-lead">Sendt til <strong>@Model.Email</strong></p>
+        <div class="auth-alert" role="alert">@Model.StatusMessage</div>
     }
-
+    else if (sent)
+    {
+        <p class="auth-lead" role="status">@Model.StatusMessage</p>
+    }
+    else if (Model.LocalLoginEnabled)
+    {
+        <p class="auth-lead">Indtast din e-mail for at få en ny bekræftelsesmail.</p>
+    }
     @if (Model.LocalLoginEnabled)
     {
-        <form method="post" action="/account/email/resend" class="auth-actions">
-            <input type="hidden" name="__RequestVerificationToken" value="@tokens.RequestToken" />
+        <form method="post" action="@(Request.PathBase)/account/email/resend" asp-antiforgery="true">
             <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
-            @if (!string.IsNullOrEmpty(Model.Email))
+            @if (hasEmail)
             {
+                <p class="auth-field">E-mail <strong>@Model.Email</strong></p>
                 <input type="hidden" name="email" value="@Model.Email" />
-                <button type="submit" class="auth-submit auth-submit--secondary">Send bekræftelsesmail igen</button>
             }
             else
             {
                 <div class="auth-field">
                     <label class="auth-label" for="email">E-mail</label>
-                    <input id="email" name="email" class="auth-input" type="email" autocomplete="username" placeholder="dig@eksempel.dk" required />
+                    <input id="email" name="email" class="auth-input" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required />
                 </div>
-                <button type="submit" class="auth-submit auth-submit--secondary">Send bekræftelsesmail igen</button>
             }
+            <button type="submit" class="auth-submit">Send bekræftelsesmail igen</button>
         </form>
     }
-
-    <p class="auth-footer-link">Allerede bekræftet? <a href="@Model.LoginLink">Log ind</a></p>
+    <p class="auth-footer-link"><a href="@Model.LoginLink">Tilbage til login</a></p>
 </div>

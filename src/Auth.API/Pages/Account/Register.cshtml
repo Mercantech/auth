@@ -4,17 +4,16 @@
 @inject IAntiforgery Antiforgery
 @{
     ViewData["Title"] = "Opret konto";
-    ViewData["BrandSubtitle"] = "Opret din konto";
     var tokens = Antiforgery.GetAndStoreTokens(HttpContext);
 }
 
-<div class="auth-card">
+<div class="auth-card auth-entry">
     @await Html.PartialAsync("_LoginBrandHeader")
 
-    <h2 class="auth-headline">Kom i gang</h2>
+    <h1 class="auth-headline">Opret konto</h1>
     <p class="auth-lead">@(Model.LocalLoginEnabled
-        ? "Ny konto oprettes her. Har du allerede logget ind med Google, Microsoft m.fl., kan du bruge samme e-mail — så tilknyttes adgangskode til din eksisterende bruger (samme sub). Eller tilføj adgangskode under Tilknyttede login efter OAuth-login."
-        : "Selvoprettelse med e-mail og adgangskode er slået fra. Brug Google, Microsoft eller en anden udbyder fra loginsiden.")</p>
+        ? "Har du tidligere brugt en anden loginmetode? Brug samme e-mail for at tilføje en adgangskode til din konto."
+        : "Denne app tilbyder ikke oprettelse med e-mail. Gå til login for at se dine muligheder.")</p>
 
     @if (!string.IsNullOrEmpty(Model.ErrorMessage))
     {
@@ -27,8 +26,8 @@
             <input type="hidden" name="__RequestVerificationToken" value="@tokens.RequestToken" />
             <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
             <div class="auth-field">
-                <label class="auth-label" for="displayName">Vist navn</label>
-                <input id="displayName" name="displayName" class="auth-input" maxlength="120" placeholder="Fx Dit navn" required />
+                <label class="auth-label" for="displayName">Dit navn</label>
+                <input id="displayName" name="displayName" class="auth-input" autocomplete="name" maxlength="120" required />
             </div>
             <div class="auth-field">
                 <label class="auth-label" for="email">E-mail</label>
@@ -36,7 +35,8 @@
             </div>
             <div class="auth-field">
                 <label class="auth-label" for="password">Adgangskode</label>
-                <input id="password" name="password" class="auth-input" type="password" autocomplete="new-password" minlength="8" maxlength="100" placeholder="Mindst 8 tegn" required />
+                <input id="password" name="password" class="auth-input" type="password" autocomplete="new-password" minlength="8" maxlength="100" aria-describedby="password-hint" required />
+                <p id="password-hint" class="auth-entry__hint">Brug mellem 8 og 100 tegn.</p>
             </div>
             @if (Model.DokployOptInEnabled)
             {

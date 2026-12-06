@@ -1,0 +1,109 @@
+.auth-entry {
+    box-sizing: border-box;
+    container-type: inline-size;
+    max-width: 32rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.auth-entry *, .auth-entry *::before, .auth-entry *::after { box-sizing: border-box; }
+.auth-entry .auth-headline { margin-bottom: .85rem; }
+.auth-entry .auth-brand { margin-bottom: 1.15rem; }
+.auth-entry .auth-brand__mark { width: 2.5rem; height: 2.5rem; }
+.auth-entry .auth-brand__title { font-size: 1rem; }
+.auth-entry .auth-lead { margin-bottom: 1.15rem; }
+.auth-entry .auth-input { min-width: 0; min-height: 2.8rem; font-size: 1rem; }
+.auth-entry .auth-footer-link { margin: 1.2rem 0 0; }
+.auth-entry .auth-footer-link a, .auth-entry__label-row a, .auth-entry .auth-alert a {
+    color: var(--auth-accent);
+    text-decoration: underline;
+    text-underline-offset: .18em;
+}
+.auth-entry :is(a, button, summary):focus-visible {
+    outline: 3px solid var(--auth-accent);
+    outline-offset: 3px;
+}
+.auth-entry .auth-providers { margin: .5rem 0 .65rem; }
+.auth-entry__providers .auth-provider { padding: .6rem .7rem; gap: .55rem; }
+.auth-entry__providers .auth-provider__icon { width: 2.15rem; height: 2.15rem; }
+.auth-entry__providers .auth-provider__hint { line-height: 1.35; }
+@container (min-width: 24rem) {
+    .auth-entry .auth-entry__providers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .auth-entry__providers > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+.auth-entry__email { margin-top: 1rem; border-block-start: 1px solid var(--auth-input-border); }
+.auth-entry__email summary {
+    cursor: pointer;
+    padding: .95rem .2rem;
+    color: var(--auth-accent);
+    font-weight: 700;
+    font-size: .94rem;
+}
+.auth-entry__email summary::marker { color: var(--auth-accent); }
+.auth-entry__email[open] form { padding: .25rem 0; }
+.auth-entry__label-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: .25rem .65rem;
+    margin-bottom: .4rem;
+}
+.auth-entry__label-row .auth-label { margin: 0; }
+.auth-entry__label-row a { font-size: .82rem; font-weight: 600; }
+.auth-entry__password-field {
+    display: flex;
+    align-items: stretch;
+    border-radius: var(--auth-radius, 4px);
+    background-color: var(--auth-input-bg);
+    border: 2px solid var(--auth-input-border);
+}
+.auth-entry .auth-entry__password-field .auth-input {
+    flex: 1;
+    width: 0;
+    min-height: 2.55rem;
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+}
+.auth-entry__password-field:focus-within { border-color: var(--auth-accent); }
+.auth-entry__toggle {
+    border: 0;
+    border-radius: var(--auth-radius, 3px);
+    min-width: 3.2rem;
+    cursor: pointer;
+    background: transparent;
+    color: var(--auth-accent);
+    font: inherit;
+    font-size: .82rem;
+    font-weight: 700;
+}
+.auth-entry__toggle:hover { text-decoration: underline; }
+.auth-entry .auth-entry__toggle:focus-visible { outline-offset: -3px; }
+.auth-entry__hint, .auth-entry__match, .auth-entry__passkey-status {
+    color: var(--auth-muted);
+    font-size: .84rem;
+    line-height: 1.5;
+}
+.auth-entry__hint, .auth-entry__match { margin: .4rem 0 .85rem; }
+.auth-entry__match:empty, .auth-entry__passkey-status:empty { margin: 0; }
+.auth-entry__match:not(:empty), .auth-entry__passkey-status[data-error] {
+    color: var(--auth-ink);
+    font-weight: 600;
+    border-inline-start: 3px solid var(--auth-warm);
+    padding-inline-start: .65rem;
+}
+.auth-entry__passkey-status { margin: .6rem 0; }
+.auth-entry__code { letter-spacing: .15em; font-variant-numeric: tabular-nums; }
+.auth-entry .auth-alert.auth-entry__success {
+    color: var(--auth-ink);
+    background: var(--auth-code-bg);
+    border-color: var(--auth-accent);
+}
+.auth-entry .auth-alert a { display: block; margin-top: .3rem; }
+.auth-entry .auth-action[aria-disabled=true] { cursor: progress; }
+@media (max-width: 400px) {
+    .auth-entry { padding: 1.2rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .auth-entry, .auth-entry * { animation: none; transition: none; }
+}

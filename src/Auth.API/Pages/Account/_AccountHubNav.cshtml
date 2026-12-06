@@ -7,11 +7,6 @@
 }
 
 <nav class="account-hub" aria-label="Kontoindstillinger">
-    <a class="account-hub__home" href="@(pathBase)/">
-        @await Html.PartialAsync("_SecurityIcon", "arrow-left")
-        <span>Forside</span>
-    </a>
-
     <ul class="account-hub__tabs">
         <li>
             <a class="account-hub__tab account-hub__tab--linked@(linkedActive ? " is-active" : "")"
@@ -22,7 +17,6 @@
                 </span>
                 <span class="account-hub__body">
                     <span class="account-hub__name">Tilknyttede login</span>
-                    <span class="account-hub__hint">Google, Microsoft, Discord m.fl.</span>
                 </span>
             </a>
         </li>
@@ -35,9 +29,7 @@
                 </span>
                 <span class="account-hub__body">
                     <span class="account-hub__name">Sikkerhed</span>
-                    <span class="account-hub__hint">Authenticator, passkeys &amp; 2FA</span>
                 </span>
-                <span class="account-hub__badge">2FA</span>
             </a>
         </li>
     </ul>

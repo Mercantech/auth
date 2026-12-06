@@ -40,10 +40,12 @@
     }
     else
     {
+        var matches = FindClients();
         <div class="merc-clients__layout">
             <aside class="merc-clients__sidebar" aria-label="Klientliste">
                 <button type="button"
                         class="merc-btn merc-btn--primary merc-clients__new-btn"
+                        disabled="@(_saving || _openingClient || _showCreate)"
                         @onclick="OpenCreatePanel">
                     + Ny klient
                 </button>
@@ -54,14 +56,26 @@
                 }
                 else
                 {
+                    <label class="client-finder">
+                        <span>Find klient</span>
+                        <input type="search" class="merc-input" placeholder="Navn, client_id eller domæne"
+                               @bind="_search" @bind:event="oninput" />
+                    </label>
+                    <span class="client-match-count" aria-live="polite">@matches.Count af @_clients.Count @(_clients.Count == 1 ? "klient" : "klienter")</span>
+                    @if (matches.Count == 0)
+                    {
+                        <p class="merc-clients__sidebar-empty">Ingen klienter matcher din søgning.</p>
+                        <button type="button" class="merc-btn merc-btn--ghost" @onclick="() => _search = string.Empty">Ryd søgning</button>
+                    }
                     <ul class="merc-clients__list" role="list">
-                        @foreach (var c in _clients.OrderBy(x => x.Name))
+                        @foreach (var c in matches)
                         {
                             var isSelected = _selected?.Id == c.Id && !_showCreate;
-                            <li>
+                            <li @key="c.Id">
                                 <button type="button"
                                         class="merc-clients__item @(isSelected ? "merc-clients__item--active" : null)"
                                         aria-current="@(isSelected ? "true" : null)"
+                                        disabled="@(_saving || _openingClient)"
                                         @onclick="() => SelectClientAsync(c.Id)">
                                     <span class="merc-clients__item-name">@c.Name</span>
                                     <span class="merc-clients__item-id"><code>@c.ClientId</code></span>
@@ -88,15 +102,19 @@
 
             <div class="merc-clients__main">
                 <div class="merc-clients__canvas">
-                @if (_showCreate)
+                @if (_openingClient)
+                {
+                    <p role="status">Henter klient…</p>
+                }
+                else if (_showCreate)
                 {
                     <section class="merc-panel" aria-labelledby="create-heading">
                         <div class="merc-panel__head">
                             <div>
-                                <h2 id="create-heading">Opret ny klient</h2>
+                                <h2 id="create-heading" tabindex="-1" @ref="_panelHeading">Opret ny klient</h2>
                                 <p class="merc-panel__sub">Trin 1: identitet · Trin 2: type · derefter tilføj redirect-URI’er</p>
                             </div>
-                            <button type="button" class="merc-btn merc-btn--ghost" @onclick="CloseCreatePanel">Annuller</button>
+                            <button type="button" class="merc-btn merc-btn--ghost" disabled="@_saving" @onclick="CloseCreatePanel">Annuller</button>
                         </div>
 
                         <div class="merc-form-grid merc-form-grid--2">
@@ -141,27 +159,17 @@
                             </button>
                         </div>
 
-                        @if (!string.IsNullOrWhiteSpace(_newClientSecretPlain))
-                        {
-                            <div class="merc-secret-box" role="alert">
-                                <p class="merc-secret-box__title">Gem client secret nu — vises ikke igen</p>
-                                <div class="merc-secret-box__row">
-                                    <input class="merc-input merc-input--mono" readonly value="@_newClientSecretPlain" aria-label="Client secret" />
-                                    <button type="button" class="merc-btn merc-btn--ghost" @onclick="() => CopyToClipboardAsync(_newClientSecretPlain)">Kopiér</button>
-                                </div>
-                            </div>
-                        }
                     </section>
                 }
                 else if (_selected is null)
                 {
                     <div class="merc-clients__empty">
                         <h2>Vælg en klient</h2>
-                        <p>Klik en klient i listen til venstre, eller opret en ny OAuth-klient.</p>
-                        @if (_clients.Count > 0)
+                        <p>Vælg en klient i listen, eller opret en ny OAuth-klient.</p>
+                        @if (matches.Count > 0)
                         {
-                            <button type="button" class="merc-btn merc-btn--primary" @onclick="() => SelectClientAsync(_clients[0].Id)">
-                                Åbn @_clients.OrderBy(c => c.Name).First().Name
+                            <button type="button" class="merc-btn merc-btn--primary" @onclick="() => SelectClientAsync(matches[0].Id)">
+                                Åbn @matches[0].Name
                             </button>
                         }
                     </div>
@@ -171,7 +179,7 @@
                     <section class="merc-panel merc-clients__detail">
                         <div class="merc-panel__head">
                             <div>
-                                <h2>@_selected.Name</h2>
+                                <h2 tabindex="-1" @ref="_panelHeading">@_selected.Name</h2>
                                 <p class="merc-panel__sub"><code>client_id=@_selected.ClientId</code></p>
                             </div>
                             <div class="merc-clients__detail-badges">
@@ -188,13 +196,24 @@
                             </div>
                         </div>
 
-                        <div class="merc-tabs" role="tablist" aria-label="Klientsektioner">
-                            <button type="button" role="tab" class="merc-tabs__btn @(_activeTab == ClientTab.Settings ? "merc-tabs__btn--active" : null)" aria-selected="@(_activeTab == ClientTab.Settings)" @onclick="() => _activeTab = ClientTab.Settings">Indstillinger</button>
-                            <button type="button" role="tab" class="merc-tabs__btn @(_activeTab == ClientTab.Redirects ? "merc-tabs__btn--active" : null)" aria-selected="@(_activeTab == ClientTab.Redirects)" @onclick="() => _activeTab = ClientTab.Redirects">
+                        @if (_clientSecret is not null)
+                        {
+                            <div class="merc-secret-box">
+                                <h3 class="merc-secret-box__title" tabindex="-1" @ref="_secretHeading">Gem det nye client secret nu</h3>
+                                <div class="merc-secret-box__row">
+                                    <input class="merc-input merc-input--mono" readonly value="@_clientSecret" aria-label="Nyt client secret" />
+                                    <button type="button" class="merc-btn merc-btn--ghost" @onclick="() => CopyToClipboardAsync(_clientSecret)">Kopiér</button>
+                                    <button type="button" class="merc-btn merc-btn--ghost" @onclick="DismissSecret">Jeg har gemt det</button>
+                                </div>
+                            </div>
+                        }
+                        <div class="merc-tabs" role="group" aria-label="Klientsektioner">
+                            <button type="button" class="merc-tabs__btn @(_activeTab == ClientTab.Settings ? "merc-tabs__btn--active" : null)" aria-pressed="@(_activeTab == ClientTab.Settings ? "true" : "false")" @onclick="() => _activeTab = ClientTab.Settings">Indstillinger</button>
+                            <button type="button" class="merc-tabs__btn @(_activeTab == ClientTab.Redirects ? "merc-tabs__btn--active" : null)" aria-pressed="@(_activeTab == ClientTab.Redirects ? "true" : "false")" @onclick="() => _activeTab = ClientTab.Redirects">
                                 Redirect URI’er
                                 <span class="merc-tabs__count">@_selected.RedirectUris.Count</span>
                             </button>
-                            <button type="button" role="tab" class="merc-tabs__btn @(_activeTab == ClientTab.Users ? "merc-tabs__btn--active" : null)" aria-selected="@(_activeTab == ClientTab.Users)" @onclick="() => _activeTab = ClientTab.Users">
+                            <button type="button" class="merc-tabs__btn @(_activeTab == ClientTab.Users ? "merc-tabs__btn--active" : null)" aria-pressed="@(_activeTab == ClientTab.Users ? "true" : "false")" @onclick="() => _activeTab = ClientTab.Users">
                                 Brugere
                                 <span class="merc-tabs__count">@_linkedUsers.Count</span>
                             </button>
@@ -333,23 +352,13 @@
                                 </button>
                             </div>
 
-                            @if (!_editIsPublic)
+                            @if (!_selected.IsPublic)
                             {
                                 <div class="merc-panel__divider"></div>
                                 <h3 class="merc-panel__h3">Client secret</h3>
                                 <p class="merc-hint">Secret hashes i databasen. Rotér hvis det er lækket.</p>
                                 <button type="button" class="merc-btn merc-btn--ghost" @onclick="RotateClientSecretAsync" disabled="@_saving">Rotér secret</button>
 
-                                @if (!string.IsNullOrWhiteSpace(_rotatedSecretPlain))
-                                {
-                                    <div class="merc-secret-box" role="alert">
-                                        <p class="merc-secret-box__title">Nyt secret — gem det nu</p>
-                                        <div class="merc-secret-box__row">
-                                            <input class="merc-input merc-input--mono" readonly value="@_rotatedSecretPlain" />
-                                            <button type="button" class="merc-btn merc-btn--ghost" @onclick="() => CopyToClipboardAsync(_rotatedSecretPlain)">Kopiér</button>
-                                        </div>
-                                    </div>
-                                }
                             }
                         }
                         else if (_activeTab == ClientTab.Users)
@@ -475,7 +484,7 @@
                             <div class="merc-field">
                                 <label class="merc-label" for="newUri">URI</label>
                                 <div class="merc-input-row">
-                                    <input id="newUri" class="merc-input" placeholder="https://min-app.example/callback" @bind="_newRedirectUri" @onkeydown="OnRedirectUriKeydown" />
+                                    <input id="newUri" class="merc-input" placeholder="https://min-app.example/callback" @bind="_newRedirectUri" @bind:event="oninput" @onkeydown="OnRedirectUriKeydown" />
                                     <button type="button" class="merc-btn merc-btn--primary" @onclick="AddRedirectUriAsync" disabled="@_saving">Tilføj</button>
                                 </div>
                             </div>
@@ -518,6 +527,12 @@
     private bool _statusIsError;
     private bool _showCreate;
     private bool _saving;
+    private bool _openingClient;
+    private string _search = "";
+    private ElementReference _panelHeading;
+    private ElementReference _secretHeading;
+    private bool _focusPanel;
+    private bool _focusSecret;
     private ClientTab _activeTab = ClientTab.Settings;
     private bool _clientIdWasAuto = true;
 
@@ -525,7 +540,7 @@
     private string _newClientId = "";
     private ClientKind _newClientKind = ClientKind.Spa;
     private bool _newIsActive = true;
-    private string? _newClientSecretPlain;
+    private string? _clientSecret;
 
     private bool _editIsActive;
     private bool _editIsPublic;
@@ -540,7 +555,6 @@
     private HashSet<string> _editLoginMethods = new(StringComparer.OrdinalIgnoreCase);
     private HashSet<string> _editRequiredLinkedProviders = new(StringComparer.OrdinalIgnoreCase);
     private ClientLoginMethodsPolicy _globalLoginMethods = null!;
-    private string? _rotatedSecretPlain;
     private List<CreatedUserRow> _createdUsers = [];
     private List<LinkedUserRow> _linkedUsers = [];
     private Dictionary<string, int> _linkedUserCounts = new(StringComparer.OrdinalIgnoreCase);
@@ -568,17 +582,45 @@
     protected override async Task OnInitializedAsync()
     {
         _globalLoginMethods = ClientLoginMethodsPolicy.FromGlobalConfiguration(Config, AuthOptions.Value);
-        await ReloadAsync();
-        if (_clients?.Count > 0 && _selected is null && !_showCreate)
-            await SelectClientAsync(_clients.OrderBy(c => c.Name).First().Id);
+        await ReloadAsync(chooseFirst: true);
+    }
+
+    private IReadOnlyList<ClientApp> FindClients()
+    {
+        var term = _search.Trim();
+        if (_clients is null || term.Length == 0)
+            return _clients ?? [];
+
+        return _clients.Where(c => c.Name.Contains(term, StringComparison.OrdinalIgnoreCase)
+            || c.ClientId.Contains(term, StringComparison.OrdinalIgnoreCase)
+            || c.RedirectUris.Any(r => r.Uri.Contains(term, StringComparison.OrdinalIgnoreCase))).ToList();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusSecret && _clientSecret is not null)
+        {
+            _focusSecret = false;
+            await _secretHeading.FocusAsync();
+        }
+        else if (_focusPanel && !_openingClient && (_selected is not null || _showCreate))
+        {
+            _focusPanel = false;
+            await _panelHeading.FocusAsync();
+        }
+    }
+
+    private void DismissSecret()
+    {
+        _clientSecret = null;
+        _focusPanel = true;
     }
 
     private void OpenCreatePanel()
     {
         _showCreate = true;
-        _selectedClientId = null;
-        _selected = null;
-        _newClientSecretPlain = null;
+        _clientSecret = null;
+        _focusPanel = true;
         _status = null;
         _statusIsError = false;
     }
@@ -586,9 +628,8 @@
     private void CloseCreatePanel()
     {
         _showCreate = false;
-        _newClientSecretPlain = null;
-        if (_clients?.Count > 0 && _selected is null)
-            _ = SelectClientAsync(_clients.OrderBy(c => c.Name).First().Id);
+        _status = null;
+        _focusPanel = _selected is not null;
     }
 
     private void SetNewClientKind(ClientKind kind) => _newClientKind = kind;
@@ -614,15 +655,30 @@
 
     private async Task SelectClientAsync(Guid id)
     {
-        _showCreate = false;
+        if (_saving || _openingClient)
+            return;
+
+        if (_showCreate)
+            CloseCreatePanel();
+        _focusPanel = true;
+        if (_selected?.Id == id)
+            return;
+
+        _openingClient = true;
         _selectedClientId = id.ToString();
         _status = null;
         _statusIsError = false;
         _newRedirectUri = "";
-        _rotatedSecretPlain = null;
-        _newClientSecretPlain = null;
+        _clientSecret = null;
         _activeTab = ClientTab.Settings;
-        await ReloadAsync();
+        try
+        {
+            await ReloadAsync();
+        }
+        finally
+        {
+            _openingClient = false;
+        }
     }
 
     private void ApplyRedirectPreset(string uri)
@@ -633,7 +689,7 @@
 
     private async Task OnRedirectUriKeydown(KeyboardEventArgs e)
     {
-        if (e.Key == "Enter")
+        if (e.Key == "Enter" && !_saving)
             await AddRedirectUriAsync();
     }
 
@@ -658,7 +714,7 @@
         }
     }
 
-    private async Task ReloadAsync()
+    private async Task ReloadAsync(bool chooseFirst = false)
     {
         _clients = await Db.ClientApps
             .AsNoTracking()
@@ -671,6 +727,9 @@
             .GroupBy(u => u.ClientId)
             .Select(g => new { ClientId = g.Key, Count = g.Count() })
             .ToDictionaryAsync(x => x.ClientId, x => x.Count, StringComparer.OrdinalIgnoreCase);
+
+        if (chooseFirst)
+            _selectedClientId = _clients.FirstOrDefault()?.Id.ToString();
 
         _selected = null;
         _createdUsers = [];
@@ -695,7 +754,6 @@
             _editLoginThemeId = _selected.LoginThemeId ?? "";
             LoadLoginMethodsFromSelected(_selected.AllowedLoginMethods);
             _editRequiredLinkedProviders = ClientLoginMethodCatalog.ParseRequiredLinked(_selected.RequiredLinkedProviders);
-            _rotatedSecretPlain = null;
         }
     }
 
@@ -804,7 +862,7 @@
     private async Task CreateClientAsync()
     {
         SetStatus("", false);
-        _newClientSecretPlain = null;
+        _clientSecret = null;
         _saving = true;
         try
         {
@@ -831,13 +889,7 @@
             }
 
             var newId = Guid.NewGuid();
-            string? secretHash = null;
-            if (!_newIsPublic)
-            {
-                var plain = GenerateSecret(48);
-                secretHash = BCrypt.Net.BCrypt.HashPassword(plain);
-                _newClientSecretPlain = plain;
-            }
+            var plain = _newIsPublic ? null : GenerateSecret(48);
 
             Db.ClientApps.Add(new ClientApp
             {
@@ -847,7 +899,7 @@
                 IsActive = _newIsActive,
                 IsPublic = _newIsPublic,
                 RequirePkce = _newRequirePkce,
-                ClientSecretHash = secretHash,
+                ClientSecretHash = plain is null ? null : BCrypt.Net.BCrypt.HashPassword(plain),
                 AllowedScopes = "openid profile email offline_access",
                 CreatedAt = DateTime.UtcNow,
             });
@@ -864,6 +916,10 @@
             _activeTab = ClientTab.Redirects;
             SetStatus("Klient oprettet — tilføj mindst én redirect URI.", false);
             await ReloadAsync();
+            _search = "";
+            _clientSecret = plain;
+            _focusSecret = plain is not null;
+            _focusPanel = plain is null;
         }
         finally
         {
@@ -874,7 +930,6 @@
     private async Task SaveClientSettingsAsync()
     {
         SetStatus("", false);
-        _rotatedSecretPlain = null;
         if (_selected is null)
             return;
 
@@ -953,6 +1008,8 @@
                 tracked.ClientSecretHash = null;
 
             await Db.SaveChangesAsync();
+            if (tracked.IsPublic)
+                _clientSecret = null;
             SetStatus("Indstillinger gemt.", false);
             await ReloadAsync();
         }
@@ -965,7 +1022,6 @@
     private async Task DeleteClientAsync()
     {
         SetStatus("", false);
-        _rotatedSecretPlain = null;
         if (_selected is null)
             return;
 
@@ -989,6 +1045,7 @@
 
             _selectedClientId = null;
             _selected = null;
+            _clientSecret = null;
             _newRedirectUri = "";
             _showCreate = false;
             SetStatus("Klient slettet.", false);
@@ -1003,12 +1060,11 @@
     private async Task RotateClientSecretAsync()
     {
         SetStatus("", false);
-        _rotatedSecretPlain = null;
 
         if (_selected is null)
             return;
 
-        if (_editIsPublic)
+        if (_selected.IsPublic)
         {
             SetStatus("Public klient har ikke client secret.", true);
             return;
@@ -1025,9 +1081,9 @@
             tracked.ClientSecretHash = BCrypt.Net.BCrypt.HashPassword(plain);
             await Db.SaveChangesAsync();
 
-            _rotatedSecretPlain = plain;
             SetStatus("Secret roteret — gem det nye secret nu.", false);
-            await ReloadAsync();
+            _clientSecret = plain;
+            _focusSecret = true;
         }
         finally
         {

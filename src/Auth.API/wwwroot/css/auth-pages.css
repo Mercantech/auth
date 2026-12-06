@@ -175,6 +175,15 @@
     display: block;
 }
 
+.auth-brand__mark--default .auth-brand__logo-img {
+    background: #f7f4ed;
+    border-radius: 2px;
+}
+
+.provider-logo--github, .provider-logo--discord {
+    filter: invert(1);
+}
+
 .auth-topbar__logo {
     width: 1.75rem;
     height: 1.75rem;

@@ -1,0 +1,16 @@
+@model LoginModel
+<form method="post" action="@(Context.Request.PathBase)/signin" asp-antiforgery="true">
+    <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+    <div class="auth-field">
+        <label class="auth-label" for="email">E-mail</label>
+        <input id="email" name="email" class="auth-input" type="email" value="@Model.RetryEmail" autocomplete="username" autocapitalize="none" spellcheck="false" required />
+    </div>
+    <div class="auth-field">
+        <div class="auth-entry__label-row">
+            <label class="auth-label" for="password">Adgangskode</label>
+            <a href="@Model.ForgotPasswordLink">Glemt adgangskode?</a>
+        </div>
+        <input id="password" name="password" class="auth-input" type="password" autocomplete="current-password" required />
+    </div>
+    <button type="submit" class="auth-submit">Log ind med e-mail</button>
+</form>

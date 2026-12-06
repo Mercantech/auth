@@ -26,6 +26,8 @@ public class SecurityModel(
         string? totp_enabled,
         string? totp_disabled,
         string? passkey_removed,
+        string? passkey_added,
+        string? setup,
         string? error)
     {
         if (string.Equals(handler, "RegenerateTotp", StringComparison.OrdinalIgnoreCase))
@@ -33,13 +35,14 @@ public class SecurityModel(
         BannerMessage = totp_enabled == "1" ? "Authenticator er aktiveret."
             : totp_disabled == "1" ? "Authenticator er deaktiveret."
             : passkey_removed == "1" ? "Passkey fjernet."
+            : passkey_added == "1" ? "Din passkey er tilføjet."
             : null;
 
         BannerError = error switch
         {
-            "totp_confirm" => "Kunne ikke bekræfte TOTP — tjek koden.",
-            "totp_disable" => "Forkert kode — TOTP ikke slået fra.",
-            "totp_disable_passkey" => "Passkey-bekræftelse fejlede — authenticator er ikke slået fra.",
+            "totp_confirm" => "Koden blev ikke godkendt. Prøv den nyeste kode fra din authenticator-app.",
+            "totp_disable" => "Koden blev ikke godkendt. Din authenticator er stadig aktiv.",
+            "totp_disable_passkey" => "Din passkey blev ikke godkendt. Din authenticator er stadig aktiv.",
             "invalid_token" => "Ugyldig session.",
             _ => null,
         };
@@ -50,9 +53,10 @@ public class SecurityModel(
         TotpEnabled = await totp.IsEnabledAsync(userId);
         Passkeys = await passkeys.ListForUserAsync(userId);
 
-        if (!TotpEnabled && string.IsNullOrEmpty(SetupSecret))
+        if (!TotpEnabled && (setup == "1" || error == "totp_confirm") &&
+            await totp.GetPendingSetupAsync(userId) is { } pendingSetup)
         {
-            ApplySetup(await totp.BeginSetupAsync(userId));
+            ApplySetup(pendingSetup);
         }
 
         return Page();

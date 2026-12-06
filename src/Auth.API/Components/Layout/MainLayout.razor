@@ -1,49 +1,58 @@
 @inherits LayoutComponentBase
 
 <div class="merc-shell">
+    <a class="merc-skip" href="#hovedindhold">Gå til indhold</a>
     <header class="merc-shell__header">
         <nav class="merc-shell__nav" aria-label="Hovednavigation">
-            <a class="merc-shell__brand" href="/">
-                <span class="merc-shell__mark" aria-hidden="true"></span>
+            <a class="merc-shell__brand" href="/" aria-label="Mercantec Auth, forside">
+                <img class="merc-shell__mark" src="/brand/logo-mark.svg" width="32" height="32" alt="" />
                 Mercantec Auth
             </a>
-            <div class="merc-shell__links">
-                <a href="/">Forside</a>
-                <AuthorizeView Roles="Admin">
-                    <Authorized>
-                        <details class="merc-shell__menu">
-                            <summary class="merc-shell__menu-summary">Admin</summary>
-                            <div class="merc-shell__menu-panel" role="menu">
-                                <a href="/Admin/Users" role="menuitem">Brugere</a>
-                                <a href="/Admin/Clients" role="menuitem">Klienter</a>
-                                <a href="/Admin/Usage" role="menuitem">Brug</a>
-                                <a href="/Admin/Mcp" role="menuitem">MCP</a>
-                                <a href="/Admin/Dokploy" role="menuitem" class="merc-shell__dokploy-link">
-                                    <img class="merc-shell__dokploy-icon" src="/brand/dokploy-logo.png" alt="" width="72" height="61" />
-                                    Dokploy
-                                </a>
+            <div class="merc-shell__links merc-shell__links--end">
+                <AuthorizeView Policy="@MfaPolicies.FullSession">
+                    <Authorized Context="session">
+                        @if (session.User.IsInRole("Admin"))
+                        {
+                            <details class="merc-shell__menu" name="hovedmenu">
+                                <summary class="merc-shell__menu-summary">Admin</summary>
+                                <div class="merc-shell__menu-panel">
+                                    <NavLink href="/Admin/Users">Brugere</NavLink>
+                                    <NavLink href="/Admin/Clients">Klienter</NavLink>
+                                    <NavLink href="/Admin/Usage">Brugsstatistik</NavLink>
+                                    <NavLink href="/Admin/Mcp">MCP</NavLink>
+                                    <NavLink href="/Admin/Dokploy">Dokploy-administration</NavLink>
+                                </div>
+                            </details>
+                        }
+                        <details class="merc-shell__menu" name="hovedmenu">
+                            <summary class="merc-shell__menu-summary">Min konto</summary>
+                            <div class="merc-shell__menu-panel">
+                                <NavLink href="/" Match="NavLinkMatch.All">Kontooversigt</NavLink>
+                                <a href="/Account/LinkedAccounts" data-enhance-nav="false">Tilknyttede login</a>
+                                <a href="/Account/Security" data-enhance-nav="false">Sikkerhed</a>
+                                <NavLink href="/dokploy" class="merc-shell__dokploy-link">
+                                    <img class="merc-shell__dokploy-icon" src="/brand/dokploy-logo.png" alt="" width="72" height="61" /> Dokploy
+                                </NavLink>
+                                <a href="/signout" data-enhance-nav="false">Log ud</a>
                             </div>
                         </details>
                     </Authorized>
-                </AuthorizeView>
-            </div>
-            <div class="merc-shell__links merc-shell__links--end">
-                <AuthorizeView>
-                    <Authorized>
-                        <a class="merc-shell__dokploy-link" href="/dokploy" aria-label="Dokploy">
-                            <img class="merc-shell__dokploy-icon" src="/brand/dokploy-logo.png" alt="" width="72" height="61" />
-                        </a>
-                        <a href="/Account/LinkedAccounts">Tilknyttede login</a>
-                        <a href="/signout">Log ud</a>
-                    </Authorized>
-                    <NotAuthorized>
-                        <a href="/Account/Login">Log ind</a>
+                    <NotAuthorized Context="session">
+                        @if (session.User.Identity?.IsAuthenticated == true)
+                        {
+                            <a href="/Account/Mfa?returnUrl=%2F" data-enhance-nav="false">Bekræft login</a>
+                            <a href="/signout" data-enhance-nav="false">Log ud</a>
+                        }
+                        else
+                        {
+                            <a href="/Account/Login" data-enhance-nav="false">Log ind</a>
+                        }
                     </NotAuthorized>
                 </AuthorizeView>
             </div>
         </nav>
     </header>
-    <main class="merc-shell__main">
+    <main id="hovedindhold" class="merc-shell__main" tabindex="-1">
         @Body
     </main>
     <footer class="merc-shell__footer">

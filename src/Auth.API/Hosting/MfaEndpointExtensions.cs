@@ -69,8 +69,9 @@ public static class MfaEndpointExtensions
         if (!TryGetUserId(ctx, out var userId))
             return Results.Unauthorized();
 
-        await totp.BeginSetupAsync(userId, ctx.RequestAborted);
-        return Results.Redirect("/Account/Security");
+        var form = await ctx.Request.ReadFormAsync(ctx.RequestAborted);
+        await totp.BeginSetupAsync(userId, form["regenerate"] == "1", ctx.RequestAborted);
+        return Results.Redirect($"{ctx.Request.PathBase}/Account/Security?setup=1#authenticator");
     }
 
     private static async Task<IResult> TotpConfirmAsync(

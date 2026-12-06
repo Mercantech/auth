@@ -2,16 +2,15 @@
 @model Auth.API.Pages.Account.LinkRequiredModel
 @{
     ViewData["Title"] = "Tilknyt login";
-    ViewData["BrandSubtitle"] = "Krævet for at fortsætte";
 }
 
-<div class="auth-card">
+<div class="auth-card auth-entry">
     @await Html.PartialAsync("_LoginBrandHeader")
 
-    <h2 class="auth-headline">Tilknyt login</h2>
+    <h1 class="auth-headline">Tilknyt login</h1>
     <p class="auth-lead">
-        <strong>@Model.ClientDisplayName</strong> kræver at din Mercantec-konto har tilknyttet følgende udbyder(e).
-        Du kan stadig logge ind med andre metoder — men før appen kan bruges, skal du aktivt tilknytte kontoen nedenfor.
+        For at fortsætte til <strong>@Model.ClientDisplayName</strong> skal du knytte
+        @(Model.MissingProviders.Count == 1 ? "denne konto" : "disse konti") til dit login.
     </p>
 
     @if (!string.IsNullOrEmpty(Model.ErrorMessage))

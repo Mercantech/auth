@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Auth.API.Pages.Account;
 
 [Authorize(Policy = MfaPolicies.MfaStep)]
-public class MfaModel(AuthDbContext db) : PageModel
+public class MfaModel(AuthDbContext db, ITotpMfaService totp) : PageModel
 {
     [BindProperty(SupportsGet = true, Name = "returnUrl")]
     public string? ReturnUrl { get; set; }
@@ -18,10 +18,13 @@ public class MfaModel(AuthDbContext db) : PageModel
     public string? Error { get; set; }
 
     public bool HasPasskeys { get; private set; }
+    public bool HasTotp { get; private set; }
+    public string RestartLink => LoginBrandingUrls.Login(ReturnUrl,
+        clientId: LoginBrandingUrls.ClientIdFromReturnUrlOrCookie(ReturnUrl, HttpContext));
 
     public string? ErrorMessage => Error switch
     {
-        "invalid" => "Ugyldig kode. Prøv igen.",
+        "invalid" => "Koden blev afvist. Brug den aktuelle kode fra din app.",
         "invalid_token" => "Session udløbet — log ind igen.",
         _ => null,
     };
@@ -40,7 +43,8 @@ public class MfaModel(AuthDbContext db) : PageModel
         if (!Guid.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var userId))
             return RedirectToPage("/Account/Login");
 
-        HasPasskeys = await db.UserPasskeyCredentials.AnyAsync(c => c.UserId == userId);
+        HasTotp = await totp.IsEnabledAsync(userId, HttpContext.RequestAborted);
+        HasPasskeys = await db.UserPasskeyCredentials.AnyAsync(c => c.UserId == userId, HttpContext.RequestAborted);
         return Page();
     }
 

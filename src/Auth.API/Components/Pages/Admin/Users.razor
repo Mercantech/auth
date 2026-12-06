@@ -20,8 +20,7 @@
         <div>
             <h1>Brugere</h1>
             <p class="merc-users__lead">
-                Sortér og filtrér brugere efter oprettelsesplatform, redigér roller, eller slet en konto.
-                Sammenlægning kan slås til efter behov. Se også <a href="/Admin/Usage">Auth-brug</a> for klient- og login-sporing.
+                Find en konto for at se loginmetoder, ændre roller eller sammenlægge brugere.
             </p>
         </div>
         <a class="merc-btn merc-btn--ghost" href="/Admin/Usage">Auth-brug →</a>
@@ -41,11 +40,18 @@
     else
     {
         var visibleRows = GetVisibleRows();
+        var pageCount = Math.Max(1, (visibleRows.Count + PageSize - 1) / PageSize);
+        var page = Math.Min(_page, pageCount);
         var providerStats = GetProviderStats(visibleRows);
         var oauthStats = GetOAuthStats(visibleRows);
 
         <section class="merc-panel merc-users__toolbar" aria-label="Visningsindstillinger">
             <div class="merc-users__filters">
+                <label class="merc-users__filter">
+                    <span>Søg efter bruger</span>
+                    <input type="search" class="merc-input" placeholder="Navn, e-mail eller bruger-ID"
+                           @bind="_search" @bind:event="oninput" @bind:after="ShowFirstPage" />
+                </label>
                 <label class="merc-users__filter">
                     <span>Oprettelsesplatform</span>
                     <select class="merc-input merc-users__select" @bind="PlatformFilter">
@@ -60,6 +66,10 @@
                         }
                     </select>
                 </label>
+                @if (HasFilters)
+                {
+                    <button type="button" class="merc-btn merc-btn--ghost" @onclick="ResetFilters">Ryd filtre</button>
+                }
 
                 <label class="merc-users__toggle">
                     <input type="checkbox" role="switch" @bind="MergeModeEnabled" />
@@ -68,17 +78,12 @@
                 </label>
             </div>
             <p class="merc-users__count" aria-live="polite">
-                Viser <strong>@visibleRows.Count</strong> af <strong>@_rows.Count</strong> @(_rows.Count == 1 ? "bruger" : "brugere")
+                <strong>@visibleRows.Count</strong> af <strong>@_rows.Count</strong> @(_rows.Count == 1 ? "bruger" : "brugere")
             </p>
         </section>
 
-        <section class="merc-users__stats" aria-labelledby="users-stats-heading">
-            <div class="merc-users__stats-heading">
-                <div>
-                    <h2 id="users-stats-heading">Statistik</h2>
-                    <p>Baseret på de @visibleRows.Count viste brugere. En bruger kan have flere login-providers og OAuth-klienter.</p>
-                </div>
-            </div>
+        <details class="merc-users__stats">
+            <summary>Statistik for loginmetoder og apps</summary>
 
             <div class="merc-users__stats-grid">
                 <article class="merc-panel merc-users__stat-card">
@@ -159,16 +164,19 @@
                     }
                 </article>
             </div>
-        </section>
+        </details>
 
         @if (_mergeModeEnabled)
         {
             <section class="merc-panel merc-users__merge-panel" aria-labelledby="merge-heading">
                 <h2 id="merge-heading" class="merc-users__panel-title">Sammenlæg to brugere</h2>
                 <p class="merc-hint merc-hint--block">
-                    Marker <strong>hovedkonto</strong> (JWT <code>sub</code> beholdes) og <strong>konto der nedlægges</strong>.
-                    Alle login fra den nedlagte flyttes til hovedkontoen. Se dokumentation for overlap (lokalt login, e-mail-typer).
+                    Vælg de to konti i listen. Login fra den nedlagte konto flyttes til hovedkontoen, som beholder sit bruger-ID.
                 </p>
+                <dl class="merge-selection">
+                    <div><dt>Hovedkonto</dt><dd>@SelectionLabel(_survivorId)</dd></div>
+                    <div><dt>Konto der nedlægges</dt><dd>@SelectionLabel(_donorId)</dd></div>
+                </dl>
                 <div class="merc-users__merge-actions">
                     <button type="button" class="merc-btn merc-btn--primary" @onclick="MergeAsync" disabled="@(_mergeBusy || !_mergeReady)">
                         @(_mergeBusy ? "Sammenlægger…" : "Udfør sammenlægning")
@@ -181,7 +189,7 @@
         @if (_roleEditUser is { } editUser)
         {
             <section class="merc-panel merc-users__roles-panel" aria-labelledby="roles-heading">
-                <h2 id="roles-heading" class="merc-users__panel-title">Roller for @editUser.DisplayName</h2>
+                <h2 id="roles-heading" class="merc-users__panel-title" tabindex="-1" @ref="_roleHeading">Roller for @editUser.DisplayName</h2>
                 <p class="merc-hint merc-hint--block">
                     Markér roller der skal tildeles. Ukendte rollenavne oprettes automatisk.
                     Sidste Admin kan ikke miste Admin-rollen.
@@ -228,12 +236,20 @@
         @if (visibleRows.Count == 0)
         {
             <div class="merc-panel merc-users__empty">
-                Ingen brugere matcher det valgte filter.
+                @(_rows.Count == 0 ? "Der er endnu ingen brugere." : "Ingen brugere matcher din søgning. Prøv et andet navn, en e-mail eller et bruger-ID.")
             </div>
         }
         else
         {
-            <div class="merc-users__table-wrap">
+            @if (pageCount > 1)
+            {
+                <nav class="user-pagination" aria-label="Sider i brugerlisten">
+                    <button type="button" class="merc-btn merc-btn--ghost" disabled="@(page == 1)" @onclick="() => _page = page - 1">Forrige</button>
+                    <span aria-live="polite">Side @(page) af @pageCount</span>
+                    <button type="button" class="merc-btn merc-btn--ghost" disabled="@(page == pageCount)" @onclick="() => _page = page + 1">Næste</button>
+                </nav>
+            }
+            <div class="merc-users__table-wrap" role="region" aria-label="Brugerliste" tabindex="0">
             <table class="table table-sm merc-users__table">
                 <thead>
                 <tr>
@@ -255,9 +271,9 @@
                 </tr>
                 </thead>
                 <tbody>
-                @foreach (var r in visibleRows)
+                @foreach (var r in visibleRows.Skip((page - 1) * PageSize).Take(PageSize))
                 {
-                    <tr>
+                    <tr @key="r.Id">
                         @if (_mergeModeEnabled)
                         {
                             <td class="merc-users__td-radio">
@@ -311,6 +327,7 @@
                         <td class="merc-users__actions">
                             <button type="button"
                                     class="merc-btn merc-btn--ghost merc-btn--sm"
+                                    aria-label="Redigér roller for @r.DisplayName"
                                     disabled="@(_roleBusy || _deleteBusy)"
                                     aria-pressed="@(_roleEditUser?.Id == r.Id ? "true" : "false")"
                                     @onclick="@(() => BeginRoleEdit(r))">
@@ -318,6 +335,7 @@
                             </button>
                             <button type="button"
                                     class="merc-btn merc-btn--danger merc-btn--sm"
+                                    aria-label="Slet @r.DisplayName"
                                     disabled="@(_deleteBusy || _roleBusy || r.Id == _myUserId)"
                                     title="@(r.Id == _myUserId ? "Du kan ikke slette dig selv her." : "")"
                                     @onclick="@(() => DeleteRowAsync(r))">
@@ -344,6 +362,12 @@
     private bool _deleteBusy;
     private bool _roleBusy;
     private bool _mergeModeEnabled;
+    private const int PageSize = 25;
+    private int _page = 1;
+    private string _search = string.Empty;
+    private bool HasFilters => _search.Length > 0 || _platformFilter.Length > 0;
+    private ElementReference _roleHeading;
+    private bool _focusRoleHeading;
     private string _platformFilter = string.Empty;
     private UserSort _sort = UserSort.CreatedAt;
     private bool _sortDescending = true;
@@ -377,8 +401,33 @@
         set
         {
             _platformFilter = value;
+            ShowFirstPage();
             _survivorId = null;
             _donorId = null;
+        }
+    }
+
+    private void ShowFirstPage() => _page = 1;
+
+    private void ResetFilters()
+    {
+        _search = string.Empty;
+        _platformFilter = string.Empty;
+        ShowFirstPage();
+    }
+
+    private string SelectionLabel(Guid? id)
+    {
+        var user = _rows?.Find(r => r.Id == id);
+        return user is null ? "Vælg i listen" : $"{user.DisplayName} · {user.Email ?? user.Id.ToString()}";
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusRoleHeading && _roleEditUser is not null)
+        {
+            _focusRoleHeading = false;
+            await _roleHeading.FocusAsync();
         }
     }
 
@@ -404,6 +453,11 @@
     private IReadOnlyList<Row> GetVisibleRows()
     {
         IEnumerable<Row> rows = _rows ?? [];
+        var term = _search.Trim();
+        if (term.Length > 0)
+            rows = rows.Where(r => r.DisplayName.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || r.Email?.Contains(term, StringComparison.OrdinalIgnoreCase) == true
+                || r.Id.ToString().Contains(term, StringComparison.OrdinalIgnoreCase));
         if (_platformFilter == DirectPlatformFilter)
             rows = rows.Where(r => r.CreatedViaClientId is null);
         else if (!string.IsNullOrWhiteSpace(_platformFilter))
@@ -505,6 +559,7 @@
 
     private void SetSort(UserSort sort)
     {
+        ShowFirstPage();
         if (_sort == sort)
             _sortDescending = !_sortDescending;
         else
@@ -551,7 +606,6 @@
     {
         _survivorId = null;
         _donorId = null;
-        SetStatus("", false);
     }
 
     private void SetStatus(string message, bool isError)
@@ -629,6 +683,7 @@
         _mergeModeEnabled = false;
         ClearMergeSelection();
         _roleEditUser = row;
+        _focusRoleHeading = true;
         _roleEditSelected.Clear();
         foreach (var role in row.RoleNames)
             _roleEditSelected.Add(role);

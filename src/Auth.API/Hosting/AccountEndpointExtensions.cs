@@ -1,6 +1,7 @@
 using Auth.API.Data;
 using Auth.API.Models;
 using Auth.API.Models.Entities;
+using Auth.API.Pages.Account;
 using Auth.API.Options;
 using Auth.API.Security;
 using Auth.API.Services;
@@ -9,6 +10,7 @@ using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.Google;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -252,13 +254,13 @@ public static class AccountEndpointExtensions
 
         var user = await localAccounts.FindUserForPasswordSignInAsync(email, ctx.RequestAborted);
         if (user is null)
-            return Results.Redirect(BrandedLogin(ctx, returnUrl, "invalid"));
+            return RetryPasswordLogin(ctx, returnUrl, email);
 
         if (user.LocalLogin is null)
             return Results.Redirect(BrandedLogin(ctx, returnUrl, "no_password"));
 
         if (!BCrypt.Net.BCrypt.Verify(password, user.LocalLogin.PasswordHash))
-            return Results.Redirect(BrandedLogin(ctx, returnUrl, "invalid"));
+            return RetryPasswordLogin(ctx, returnUrl, email);
 
         if (!user.EmailConfirmed)
             return Results.Redirect(BrandedLogin(ctx, returnUrl, "email_unconfirmed"));
@@ -610,6 +612,19 @@ public static class AccountEndpointExtensions
 
     private static string BrandedLogin(HttpContext ctx, string? returnUrl, string? error) =>
         LoginBrandingUrls.Login(returnUrl, error, LoginBrandingUrls.ClientIdFromContext(ctx));
+
+    private static IResult RetryPasswordLogin(HttpContext ctx, string returnUrl, string email)
+    {
+        var clientId = LoginBrandingUrls.ClientIdFromReturnUrlOrCookie(returnUrl, ctx);
+        if (email.Length <= 254 && clientId.Length <= 200 && System.Net.Mail.MailAddress.TryCreate(email, out var address))
+        {
+            var temp = ctx.RequestServices.GetRequiredService<ITempDataDictionaryFactory>().GetTempData(ctx);
+            temp[LoginModel.RetryEmailKey] = address.Address;
+            temp[LoginModel.RetryClientKey] = clientId;
+            temp.Save();
+        }
+        return Results.Redirect(BrandedLogin(ctx, returnUrl, "invalid"));
+    }
 
     private static string BrandedRegister(HttpContext ctx, string? returnUrl, string? error) =>
         LoginBrandingUrls.Register(returnUrl, error, LoginBrandingUrls.ClientIdFromContext(ctx));

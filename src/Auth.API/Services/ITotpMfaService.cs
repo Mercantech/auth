@@ -2,7 +2,9 @@ namespace Auth.API.Services;
 
 public interface ITotpMfaService
 {
-    Task<TotpSetupResult> BeginSetupAsync(Guid userId, CancellationToken cancellationToken = default);
+    Task BeginSetupAsync(Guid userId, bool regenerate, CancellationToken cancellationToken = default);
+
+    Task<TotpSetupResult?> GetPendingSetupAsync(Guid userId, CancellationToken cancellationToken = default);
 
     Task<TotpConfirmResult> ConfirmSetupAsync(
         Guid userId,

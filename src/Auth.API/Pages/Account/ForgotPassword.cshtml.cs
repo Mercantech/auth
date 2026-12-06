@@ -31,4 +31,7 @@ public class ForgotPasswordModel(IOptions<AuthOptions> authOptions) : PageModel
         LoginBrandingUrls.Login(
             ReturnUrl,
             clientId: LoginBrandingUrls.ClientIdFromReturnUrlOrCookie(ReturnUrl, HttpContext));
+
+    public string RetryLink => LoginBrandingUrls.ForgotPassword(ReturnUrl,
+        clientId: LoginBrandingUrls.ClientIdFromReturnUrlOrCookie(ReturnUrl, HttpContext));
 }

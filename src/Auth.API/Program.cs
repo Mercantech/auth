@@ -26,10 +26,9 @@ builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection(EmailO
 builder.Services.Configure<DokployOptions>(builder.Configuration.GetSection(DokployOptions.SectionName));
 builder.Services.Configure<McpOptions>(builder.Configuration.GetSection(McpOptions.SectionName));
 
-Action<DbContextOptionsBuilder> configureAuthDb = options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"));
-builder.Services.AddDbContext<AuthDbContext>(configureAuthDb);
-builder.Services.AddDbContextFactory<AuthDbContext>(configureAuthDb);
+// The factory also registers AuthDbContext as a scoped service for request handlers.
+builder.Services.AddDbContextFactory<AuthDbContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<IJwtSigningService, JwtSigningService>();

@@ -23,6 +23,15 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
     @* Ingen asp-append-version: FileVersionProvider kræver inotify, som er opbrugt på Dokploy *@
     <link rel="stylesheet" href="~/css/auth-pages.css" />
+    @if (ViewData["AccountHub"] as bool? == true)
+    {
+        <link rel="stylesheet" href="~/css/account-hub.css" />
+    }
+    else
+    {
+        <link rel="stylesheet" href="~/css/auth-entry.css" />
+        <script src="~/js/auth-entry.js" defer></script>
+    }
     @if (applyClientTheme)
     {
         <link rel="stylesheet" href="@(Context.Request.PathBase + theme.Stylesheet)" />
@@ -44,9 +53,9 @@
             </a>
             <a class="auth-topbar__link" href="/">Forside</a>
         </header>
-        <div class="auth-layout-root">
+        <main class="auth-layout-root">
             @RenderBody()
-        </div>
+        </main>
         <footer class="auth-footer">
             <p class="auth-footer__attrib" role="note">
                 Undervisningsprojekt af <strong>MAGS</strong> — ikke Mercantecs officielle login.

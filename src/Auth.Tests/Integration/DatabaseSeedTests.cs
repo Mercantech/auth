@@ -15,7 +15,7 @@ public class DatabaseSeedTests(AuthIntegrationFixture fixture)
         var db = scope.ServiceProvider.GetRequiredService<AuthDbContext>();
 
         var roles = await db.Roles.AsNoTracking().Select(r => r.Name).OrderBy(x => x).ToListAsync();
-        Assert.Equal(["Admin", "User"], roles);
+        Assert.Equal(["Admin", "EquipmentManager", "User"], roles);
 
         var demo = await db.ClientApps
             .AsNoTracking()

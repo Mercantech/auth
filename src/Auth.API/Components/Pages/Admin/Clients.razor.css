@@ -1,0 +1,32 @@
+.client-finder {
+    display: grid;
+    gap: .35rem;
+    font-weight: 700;
+    font-size: .85rem;
+}
+
+.client-match-count {
+    color: var(--merc-muted);
+    font-size: .8rem;
+}
+
+.merc-secret-box {
+    margin-bottom: 1.25rem;
+}
+
+@media (max-width: 768px) {
+    .merc-page.merc-clients .merc-clients__list {
+        max-height: 12rem;
+        overflow-y: auto;
+        padding: .2rem;
+        scrollbar-width: thin;
+    }
+
+    .merc-clients__layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .merc-secret-box__row {
+        flex-wrap: wrap;
+    }
+}

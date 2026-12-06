@@ -14,41 +14,29 @@ public class TotpMfaService(
     TimeProvider time,
     IOptions<MfaOptions> mfaOptions) : ITotpMfaService
 {
-    public async Task<TotpSetupResult> BeginSetupAsync(Guid userId, CancellationToken cancellationToken = default)
+    public async Task BeginSetupAsync(Guid userId, bool regenerate, CancellationToken cancellationToken = default)
     {
-        var key = KeyGeneration.GenerateRandomKey(20);
-        var base32 = Base32Encoding.ToString(key);
+        var base32 = Base32Encoding.ToString(KeyGeneration.GenerateRandomKey(20));
         var cipher = protector.Protect(base32);
+        // A second tab may already have confirmed this key or started the same setup.
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO "UserTotpMfas" ("UserId", "SecretCipher", "IsEnabled") VALUES ({userId}, {cipher}, FALSE)
+            ON CONFLICT ("UserId") DO UPDATE SET "SecretCipher" = EXCLUDED."SecretCipher"
+            WHERE NOT "UserTotpMfas"."IsEnabled" AND {regenerate}
+            """, cancellationToken);
+    }
 
-        var row = await db.UserTotpMfas.FirstOrDefaultAsync(t => t.UserId == userId, cancellationToken);
-        var now = time.GetUtcNow().UtcDateTime;
-        if (row is null)
-        {
-            db.UserTotpMfas.Add(new UserTotpMfa
-            {
-                UserId = userId,
-                SecretCipher = cipher,
-                IsEnabled = false,
-            });
-        }
-        else
-        {
-            row.SecretCipher = cipher;
-            row.IsEnabled = false;
-            row.EnabledAtUtc = null;
-            await db.UserMfaRecoveryCodes
-                .Where(c => c.UserId == userId)
-                .ExecuteDeleteAsync(cancellationToken);
-        }
+    public async Task<TotpSetupResult?> GetPendingSetupAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        var setup = await db.UserTotpMfas.AsNoTracking()
+            .Where(t => t.UserId == userId && !t.IsEnabled)
+            .Select(t => new { t.SecretCipher, Label = t.User.Email ?? t.User.DisplayName })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (setup is null)
+            return null;
 
-        await db.SaveChangesAsync(cancellationToken);
-
-        var user = await db.Users.AsNoTracking()
-            .Where(u => u.Id == userId)
-            .Select(u => new { u.Email, u.DisplayName })
-            .FirstAsync(cancellationToken);
-
-        var label = Uri.EscapeDataString(user.Email ?? user.DisplayName);
+        var base32 = protector.Unprotect(setup.SecretCipher);
+        var label = Uri.EscapeDataString(setup.Label);
         var issuer = Uri.EscapeDataString(mfaOptions.Value.IssuerName);
         var uri = $"otpauth://totp/{issuer}:{label}?secret={base32}&issuer={issuer}&digits=6";
 
@@ -60,7 +48,7 @@ public class TotpMfaService(
         string code,
         CancellationToken cancellationToken = default)
     {
-        var row = await db.UserTotpMfas.FirstOrDefaultAsync(t => t.UserId == userId, cancellationToken);
+        var row = await db.UserTotpMfas.AsNoTracking().FirstOrDefaultAsync(t => t.UserId == userId, cancellationToken);
         if (row is null || row.IsEnabled)
             return TotpConfirmResult.NotPending;
 
@@ -68,8 +56,14 @@ public class TotpMfaService(
             return TotpConfirmResult.InvalidCode;
 
         var now = time.GetUtcNow().UtcDateTime;
-        row.IsEnabled = true;
-        row.EnabledAtUtc = now;
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var activated = await db.UserTotpMfas
+            .Where(t => t.UserId == userId && !t.IsEnabled && t.SecretCipher == row.SecretCipher)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(t => t.IsEnabled, true)
+                .SetProperty(t => t.EnabledAtUtc, now), cancellationToken);
+        if (activated == 0)
+            return TotpConfirmResult.NotPending;
 
         var plainCodes = GenerateRecoveryCodes(mfaOptions.Value.RecoveryCodeCount);
         foreach (var plain in plainCodes)
@@ -84,6 +78,7 @@ public class TotpMfaService(
         }
 
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return TotpConfirmResult.Success;
     }
 
