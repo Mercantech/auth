@@ -114,6 +114,8 @@ builder.Services.AddAuthentication(options =>
         options.LoginPath = "/Account/Login";
         options.LogoutPath = "/signout";
         options.AccessDeniedPath = "/Account/AccessDenied";
+        options.Events.OnSignedIn = LastLoginPreference.OnSignedIn;
+        options.Events.OnValidatePrincipal = LastLoginPreference.OnValidatePrincipal;
         options.Events.OnRedirectToAccessDenied = context =>
         {
             if (SignInHelper.IsMfaPending(context.HttpContext.User))

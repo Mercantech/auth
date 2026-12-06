@@ -1,0 +1,63 @@
+@model LoginChoiceGroup
+@using Auth.API.Services
+@{
+    var login = Model.Login;
+    var returnUrl = string.IsNullOrWhiteSpace(login.ReturnUrl) ? "/" : login.ReturnUrl;
+    var providers = Model.Methods.Where(method => ClientLoginMethodCatalog.IsExternalProvider(method.Id)).ToArray();
+    var hasPasskey = Model.Methods.Contains(ClientLoginMethodCatalog.Passkey);
+    var hasPassword = Model.Methods.Contains(ClientLoginMethodCatalog.Password);
+    var emailFirst = hasPassword && !Model.CollapseEmail && login.NeedsEmailForm && (hasPasskey || providers.Length > 0);
+}
+@if (emailFirst)
+{
+    @await Html.PartialAsync("_EmailLoginForm", login)
+    <div class="auth-divider"><span>eller</span></div>
+}
+@if (providers.Length > 0)
+{
+    <div class="auth-providers auth-entry__providers">
+        @foreach (var method in providers)
+        {
+            var key = ClientLoginMethodCatalog.MethodIdToLinkProviderKey(method.Id);
+            var (kind, hint) = key switch
+            {
+                "microsoft-edu" => ("school", "@edu.mercantec.dk"),
+                "microsoft" => ("work", "Arbejds- eller skolekonto"),
+                _ => ("", ""),
+            };
+            var modifier = key == "microsoft-edu" ? "auth-provider--microsoft auth-provider--microsoft-edu" : $"auth-provider--{key}";
+            <a class="auth-provider @modifier" href="@login.ChallengeUrl(key, returnUrl, kind)">
+                <span class="auth-provider__icon" aria-hidden="true">@await Html.PartialAsync("_ProviderOAuthIcon", key)</span>
+                <span class="auth-provider__body">
+                    <span class="auth-provider__name">@(method == login.RecentMethod ? $"Fortsæt med {method.DisplayName}" : method.DisplayName)</span>
+                    @if (hint.Length > 0)
+                    {
+                        <span class="auth-provider__hint">@hint</span>
+                    }
+                </span>
+            </a>
+        }
+    </div>
+}
+@if (hasPasskey)
+{
+    @await Html.PartialAsync("_EntryPasskey", new EntryPasskey("login", login.ReturnUrl))
+}
+@if (hasPassword && !emailFirst)
+{
+    @if (Model.CollapseEmail && providers.Length > 0)
+    {
+        <details class="auth-entry__email" open="@login.NeedsEmailForm">
+            <summary>Brug e-mail og adgangskode</summary>
+            @await Html.PartialAsync("_EmailLoginForm", login)
+        </details>
+    }
+    else
+    {
+        @if (hasPasskey || providers.Length > 0)
+        {
+            <div class="auth-divider"><span>eller</span></div>
+        }
+        @await Html.PartialAsync("_EmailLoginForm", login)
+    }
+}

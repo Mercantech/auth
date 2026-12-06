@@ -1,15 +1,15 @@
 @page "/Account/Login"
 @model LoginModel
+@using Auth.API.Services
 @{
     ViewData["Title"] = "Log ind";
-    var expandEmail = Model.Error is "invalid" or "email_unconfirmed" or "password_reset_ok" or "confirm_ok";
     var isSuccess = Model.Error is "confirm_ok" or "password_reset_ok";
 }
 
 <div class="auth-card auth-entry">
     @await Html.PartialAsync("_LoginBrandHeader")
     <h1 class="auth-headline">Log ind</h1>
-    @if (Model.AnyOAuthProvider)
+    @if (Model.RecentMethod is null && Model.AvailableMethods.Any(method => ClientLoginMethodCatalog.IsExternalProvider(method.Id)))
     {
         <p class="auth-lead">Vælg den konto, du plejer at bruge.</p>
     }
@@ -25,35 +25,29 @@
         </div>
     }
 
-    @if (!Model.AnyMethodEnabled)
+    @if (Model.AvailableMethods.Count == 0)
     {
         <div class="auth-alert" role="alert">Appen har ingen tilgængelige loginmetoder. Kontakt appens administrator.</div>
     }
-    @if (Model.AnyOAuthProvider)
+    else if (Model.RecentMethod is { } recent)
     {
-        @await Html.PartialAsync("_OAuthProviderLinks", Model)
+        var otherMethods = Model.AvailableMethods.Where(method => method != recent).ToArray();
+        <h2 class="auth-entry__recent">Senest brugt</h2>
+        @await Html.PartialAsync("_LoginMethods", new LoginChoiceGroup(Model, [recent]))
+        @if (otherMethods.Length > 0)
+        {
+            <details class="auth-entry__choices" open="@(Model.NeedsEmailForm && otherMethods.Contains(ClientLoginMethodCatalog.Password))">
+                <summary>Andre loginmuligheder</summary>
+                @await Html.PartialAsync("_LoginMethods", new LoginChoiceGroup(Model, otherMethods))
+            </details>
+        }
     }
-    @if (Model.PasskeyEnabled)
+    else
     {
-        @await Html.PartialAsync("_EntryPasskey", new EntryPasskey("login", Model.ReturnUrl))
+        @await Html.PartialAsync("_LoginMethods", new LoginChoiceGroup(Model, Model.AvailableMethods, CollapseEmail: true))
     }
     @if (Model.LocalLoginEnabled)
     {
-        @if (Model.AnyOAuthProvider)
-        {
-            <details class="auth-entry__email" open="@expandEmail">
-                <summary>Brug e-mail og adgangskode</summary>
-                @await Html.PartialAsync("_EmailLoginForm", Model)
-            </details>
-        }
-        else
-        {
-            @if (Model.PasskeyEnabled)
-            {
-                <div class="auth-divider"><span>eller</span></div>
-            }
-            @await Html.PartialAsync("_EmailLoginForm", Model)
-        }
         <p class="auth-footer-link">Ny bruger? <a href="@Model.RegisterLink">Opret konto</a></p>
     }
 </div>
