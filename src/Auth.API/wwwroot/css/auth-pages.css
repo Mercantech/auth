@@ -92,7 +92,7 @@
     border-bottom-color: #c45c3e;
 }
 
-.auth-page, .auth-layout-root:where(:not(.login-layout)) {
+.auth-page, .auth-layout-root:where(:not(.auth-page *)) {
     --auth-ink: #161412;
     --auth-muted: #524a42;
     --auth-card: #f7f4ed;

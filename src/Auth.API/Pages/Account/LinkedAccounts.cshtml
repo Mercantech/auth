@@ -7,207 +7,206 @@
     ViewData["AccountHub"] = true;
     var tokens = Antiforgery.GetAndStoreTokens(HttpContext);
     var error = Request.Query["error"].ToString();
+    var methodCount = Model.ExternalLogins.Count + (Model.HasPasswordLogin ? 1 : 0);
 }
 
-<div class="auth-card linked-accounts account-hub-page">
+<div class="account-settings-wrapper">
     @await Html.PartialAsync("_AccountHubNav", "linked")
 
-    <header class="security-hero">
-        <div class="security-hero__mark" aria-hidden="true">@await Html.PartialAsync("_SecurityIcon", "links")</div>
-        <div class="security-hero__text">
-            <h1 class="security-hero__title">Tilknyttede login</h1>
-            <p class="security-hero__lede">Vælg, hvilke konti du vil kunne logge ind med.</p>
-        </div>
-    </header>
+    <div class="settings-content">
+        <header class="settings-intro">
+            <h1>Tilknyttede login</h1>
+            <p>Se dine loginmetoder, og tilknyt andre konti, du vil kunne logge ind med.</p>
+        </header>
 
-    @if (!string.IsNullOrEmpty(Model.BannerError))
-    {
-        <div class="auth-alert" role="alert">@Model.BannerError</div>
-    }
-    @if (Model.ShowUnlinkedOk)
-    {
-        <div class="linked-accounts-banner linked-accounts-banner--ok" role="status">Tilknytning fjernet.</div>
-    }
-    @if (Model.ShowPasswordSetOk)
-    {
-        <div class="linked-accounts-banner linked-accounts-banner--ok" role="status">Du kan nu logge ind med din e-mail og adgangskode.</div>
-    }
-    @if (Model.ShowDokployCreatedOk)
-    {
-        <div class="linked-accounts-banner linked-accounts-banner--ok" role="status">
-            Deploy-konto oprettet.
-            <a href="@Model.DokployUiUrl" target="_blank" rel="noopener">Åbn deploy</a>
-        </div>
-    }
-    @if (Model.ShowDokployLinkedOk)
-    {
-        <div class="linked-accounts-banner linked-accounts-banner--ok" role="status">
-            Linket til eksisterende deploy-konto.
-            <a href="@Model.DokployUiUrl" target="_blank" rel="noopener">Åbn deploy</a>
-        </div>
-    }
-    @if (Model.ShowDokployAlreadyOk)
-    {
-        <div class="linked-accounts-banner linked-accounts-banner--ok" role="status">
-            Du har allerede en deploy-konto.
-            <a href="@Model.DokployUiUrl" target="_blank" rel="noopener">Åbn deploy</a>
-        </div>
-    }
-    @if (Model.ShowDokployPasswordResetOk)
-    {
-        <div class="linked-accounts-banner linked-accounts-banner--ok" role="status">
-            Deploy-adgangskode er nulstillet.
-            <a href="@Model.DokployUiUrl" target="_blank" rel="noopener">Åbn deploy</a>
-        </div>
-    }
-
-    <section class="linked-section" aria-labelledby="connections-heading">
-        <h2 id="connections-heading" class="linked-section__heading">Dine loginmetoder</h2>
-
-        @if (Model.ExternalLogins.Count == 0 && !Model.HasPasswordLogin)
+        @if (!string.IsNullOrEmpty(Model.BannerError))
         {
-            <p class="linked-empty">Du har endnu ikke tilknyttet en udbyder eller en adgangskode.</p>
+            <div class="auth-alert" role="alert">@Model.BannerError</div>
         }
-        else
+        @if (Model.ShowUnlinkedOk)
         {
-            <ul class="linked-connections" role="list">
-                @if (Model.HasPasswordLogin)
-                {
-                    <li class="linked-conn-row">
-                        <span class="linked-conn-row__badge" aria-hidden="true">@await Html.PartialAsync("_SecurityIcon", "lock")</span>
-                        <div class="linked-conn-row__body">
-                            <span class="linked-conn-row__name">E-mail og adgangskode</span>
-                            <span class="linked-conn-row__meta">@Model.SuggestedPasswordEmail</span>
-                        </div>
-                    </li>
-                }
-                @foreach (var row in Model.ExternalLogins)
-                {
-                    <li class="linked-conn-row @LinkedAccountsModel.ConnectedRowModifierClass(row.Provider)">
-                        <span class="linked-conn-row__badge" aria-hidden="true">
-                            @await Html.PartialAsync("_ProviderOAuthIcon", row.Provider)
-                        </span>
-                        <div class="linked-conn-row__body">
-                            <span class="linked-conn-row__name">@row.ProviderLabel</span>
-                            <span class="linked-conn-row__meta">
-                                @if (!string.IsNullOrEmpty(row.ProviderEmail))
-                                {
-                                    <span>@row.ProviderEmail · </span>
-                                }
-                                Tilføjet @LinkedAccountsModel.FormatLinkedLocal(row.LinkedAtUtc)
-                            </span>
-                        </div>
-                        @if (Model.ExternalLogins.Count > 1 || Model.HasPasswordLogin)
-                        {
-                            <details class="hub-remove">
-                                <summary aria-label="Fjern tilknytning til @row.ProviderLabel">Fjern</summary>
-                                <form method="post" action="@(Request.PathBase)/account/link/remove">
-                                    <input type="hidden" name="__RequestVerificationToken" value="@tokens.RequestToken" />
-                                    <input type="hidden" name="id" value="@row.Id" />
-                                    <input type="hidden" name="returnUrl" value="@Model.ReturnUrlParam" />
-                                    <p>Du mister muligheden for at logge ind med denne @row.ProviderLabel-konto.</p>
-                                    <button type="submit" class="auth-btn auth-btn--danger">Ja, fjern tilknytningen</button>
-                                </form>
-                            </details>
-                        }
-                        else
-                        {
-                            <span class="linked-conn-row__muted">Tilknyt et andet login, før du kan fjerne dette.</span>
-                        }
-                    </li>
-                }
-            </ul>
+            <div class="settings-notice" role="status">Tilknytning fjernet.</div>
         }
-    </section>
-
-    <section class="linked-section linked-section--bordered" aria-labelledby="link-more-heading">
-        <h2 id="link-more-heading" class="linked-section__heading">Tilføj en loginmetode</h2>
-        @if (Model.OfferedLinkProviders.Count == 0)
+        @if (Model.ShowPasswordSetOk)
         {
-            <p class="linked-section__muted">Der er ingen eksterne udbydere at tilknytte lige nu.</p>
+            <div class="settings-notice" role="status">Du kan nu logge ind med din e-mail og adgangskode.</div>
         }
-        else
+        @if (Model.ShowDokployCreatedOk)
         {
-            <p class="linked-section__lede">Vælg en udbyder. Du kommer tilbage hertil, når du har godkendt tilknytningen.</p>
-            <div class="auth-providers linked-accounts__provider-grid">
-                @foreach (var p in Model.OfferedLinkProviders)
-                {
-                    @await Html.PartialAsync("_LinkProviderTile", p)
-                }
+            <div class="settings-notice" role="status">
+                Deploy-konto oprettet.
+                <a href="@Model.DokployUiUrl" target="_blank" rel="noopener">Åbn deploy</a>
             </div>
         }
-        @if (Model.CanSetPassword)
+        @if (Model.ShowDokployLinkedOk)
         {
-            <details class="hub-disclosure hub-settings" open="@(error is "password_email" or "password_invalid")">
-                <summary>Tilføj e-mail og adgangskode</summary>
-                <p class="linked-section__lede">
-                    Brug en e-mailadresse, der allerede er knyttet til din konto.
-                </p>
-                <form class="linked-password-form" method="post" action="@(Request.PathBase)/account/password/set">
-                    <input type="hidden" name="__RequestVerificationToken" value="@tokens.RequestToken" />
-                    <input type="hidden" name="returnUrl" value="@Model.ReturnUrlParam" />
-                    <label class="auth-label" for="password-email">E-mail</label>
-                    <input id="password-email" name="email" class="auth-input" type="email" autocomplete="username" required
-                           value="@Model.SuggestedPasswordEmail" placeholder="dig@eksempel.dk" />
-                    <label class="auth-label" for="password-new">Adgangskode (min. 8 tegn)</label>
-                    <input id="password-new" name="password" class="auth-input" type="password" autocomplete="new-password" required minlength="8" maxlength="100" />
-                    <label class="auth-label" for="password-confirm">Gentag adgangskode</label>
-                    <input id="password-confirm" name="passwordConfirm" class="auth-input" type="password" autocomplete="new-password" required minlength="8" maxlength="100" />
-                    <button type="submit" class="auth-btn auth-btn--primary linked-password-form__submit">Gem adgangskode</button>
-                </form>
-            </details>
+            <div class="settings-notice" role="status">
+                Linket til eksisterende deploy-konto.
+                <a href="@Model.DokployUiUrl" target="_blank" rel="noopener">Åbn deploy</a>
+            </div>
         }
-    </section>
+        @if (Model.ShowDokployAlreadyOk)
+        {
+            <div class="settings-notice" role="status">
+                Du har allerede en deploy-konto.
+                <a href="@Model.DokployUiUrl" target="_blank" rel="noopener">Åbn deploy</a>
+            </div>
+        }
+        @if (Model.ShowDokployPasswordResetOk)
+        {
+            <div class="settings-notice" role="status">
+                Deploy-adgangskode er nulstillet.
+                <a href="@Model.DokployUiUrl" target="_blank" rel="noopener">Åbn deploy</a>
+            </div>
+        }
 
-    @if (Model.DokploySectionVisible)
-    {
-        <section class="linked-section linked-section--bordered" aria-labelledby="dokploy-heading">
-            <h2 id="dokploy-heading" class="linked-section__heading">Deploy-adgang</h2>
-            @if (Model.DokployIsProvisioned)
+        <section class="settings-section" aria-labelledby="connections-heading">
+            <h2 id="connections-heading" class="settings-title">Dine loginmetoder <span class="settings-count">@methodCount</span></h2>
+
+            @if (methodCount == 0)
             {
-                <p>
-                    <a class="auth-btn auth-btn--primary" href="@Model.DokployUiUrl" target="_blank" rel="noopener">Åbn deploy</a>
-                </p>
-                <details class="hub-disclosure hub-settings" open="@(error is "dokploy_password" or "dokploy_failed")">
-                    <summary>Skift adgangskode til Dokploy</summary>
-                    <form class="linked-password-form" method="post" action="@(Request.PathBase)/account/dokploy/reset-password">
-                        <input type="hidden" name="__RequestVerificationToken" value="@tokens.RequestToken" />
-                        <input type="hidden" name="returnUrl" value="@Model.ReturnUrlParam" />
-                        <label class="auth-label" for="dokploy-reset-password">Ny adgangskode til deploy (min. 8 tegn)</label>
-                        <input id="dokploy-reset-password" name="password" class="auth-input" type="password" autocomplete="new-password" required minlength="8" maxlength="100" />
-                        <label class="auth-label" for="dokploy-reset-password-confirm">Gentag adgangskode</label>
-                        <input id="dokploy-reset-password-confirm" name="passwordConfirm" class="auth-input" type="password" autocomplete="new-password" required minlength="8" maxlength="100" />
-                        <button type="submit" class="auth-btn auth-btn--primary linked-password-form__submit">Gem ny adgangskode</button>
-                    </form>
-                </details>
-                @if (!string.IsNullOrWhiteSpace(Model.DokployLastError))
-                {
-                    <p class="linked-section__muted" style="margin-top:0.75rem">@Model.DokployLastError</p>
-                }
-            }
-            else if (string.IsNullOrWhiteSpace(Model.UserEmail) && string.IsNullOrWhiteSpace(Model.SuggestedPasswordEmail))
-            {
-                <p class="linked-section__muted">Tilføj en e-mail på din konto for at oprette deploy-adgang.</p>
+                <p class="settings-empty">Du har endnu ikke tilknyttet en udbyder eller en adgangskode.</p>
             }
             else
             {
-                <details class="hub-disclosure hub-settings" open="@(error is "dokploy_password" or "dokploy_failed")">
-                    <summary>Opret adgang til Dokploy</summary>
-                    <form class="linked-password-form" method="post" action="@(Request.PathBase)/account/dokploy/provision">
-                        <input type="hidden" name="__RequestVerificationToken" value="@tokens.RequestToken" />
-                        <input type="hidden" name="returnUrl" value="@Model.ReturnUrlParam" />
-                        <label class="auth-label" for="dokploy-password">Adgangskode til deploy (min. 8 tegn)</label>
-                        <input id="dokploy-password" name="password" class="auth-input" type="password" autocomplete="new-password" required minlength="8" maxlength="100" />
-                        <label class="auth-label" for="dokploy-password-confirm">Gentag adgangskode</label>
-                        <input id="dokploy-password-confirm" name="passwordConfirm" class="auth-input" type="password" autocomplete="new-password" required minlength="8" maxlength="100" />
-                        <button type="submit" class="auth-btn auth-btn--primary linked-password-form__submit">Opret deploy-konto</button>
-                    </form>
-                </details>
-                @if (!string.IsNullOrWhiteSpace(Model.DokployLastError))
-                {
-                    <p class="linked-section__muted" style="margin-top:0.75rem">@Model.DokployLastError</p>
-                }
+                <ul class="settings-list" role="list">
+                    @if (Model.HasPasswordLogin)
+                    {
+                        <li class="settings-row">
+                            <span class="settings-mark" aria-hidden="true">@await Html.PartialAsync("_SecurityIcon", "lock")</span>
+                            <div class="settings-row__body">
+                                <span class="settings-row__name">E-mail og adgangskode</span>
+                                <span class="settings-row__meta">@Model.SuggestedPasswordEmail</span>
+                            </div>
+                        </li>
+                    }
+                    @foreach (var row in Model.ExternalLogins)
+                    {
+                        <li class="settings-row">
+                            <span class="settings-mark" aria-hidden="true">
+                                @await Html.PartialAsync("_ProviderOAuthIcon", row.Provider)
+                            </span>
+                            <div class="settings-row__body">
+                                <span class="settings-row__name">@row.ProviderLabel</span>
+                                <span class="settings-row__meta">
+                                    @if (!string.IsNullOrEmpty(row.ProviderEmail))
+                                    {
+                                        <span>@row.ProviderEmail · </span>
+                                    }
+                                    Tilføjet @LinkedAccountsModel.FormatLinkedLocal(row.LinkedAtUtc)
+                                </span>
+                            </div>
+                            @if (Model.ExternalLogins.Count > 1 || Model.HasPasswordLogin)
+                            {
+                                <details class="hub-remove">
+                                    <summary aria-label="Fjern tilknytning til @row.ProviderLabel">Fjern</summary>
+                                    <form method="post" action="@(Request.PathBase)/account/link/remove">
+                                        <input type="hidden" name="__RequestVerificationToken" value="@tokens.RequestToken" />
+                                        <input type="hidden" name="id" value="@row.Id" />
+                                        <input type="hidden" name="returnUrl" value="@Model.ReturnUrlParam" />
+                                        <p>Du mister muligheden for at logge ind med denne @row.ProviderLabel-konto.</p>
+                                        <button type="submit" class="auth-btn auth-btn--danger">Ja, fjern tilknytningen</button>
+                                    </form>
+                                </details>
+                            }
+                            else
+                            {
+                                <span class="settings-row__note">Tilknyt et andet login, før du kan fjerne dette.</span>
+                            }
+                        </li>
+                    }
+                </ul>
             }
         </section>
-    }
+
+        @if (Model.CanSetPassword || Model.OfferedLinkProviders.Count > 0)
+        {
+            <details class="settings-add" open="@(methodCount == 0 || error is "password_email" or "password_invalid")">
+                <summary>@await Html.PartialAsync("_SecurityIcon", "plus") Tilføj en loginmetode</summary>
+                @if (Model.OfferedLinkProviders.Count > 0)
+                {
+                    <p class="settings-caption">Vælg en udbyder. Du kommer tilbage hertil, når du har godkendt tilknytningen.</p>
+                    <div class="settings-providers">
+                        @foreach (var p in Model.OfferedLinkProviders)
+                        {
+                            @await Html.PartialAsync("_LinkProviderTile", p)
+                        }
+                    </div>
+                }
+                @if (Model.CanSetPassword)
+                {
+                    <details class="hub-disclosure hub-settings" open="@(error is "password_email" or "password_invalid")">
+                        <summary>Tilføj e-mail og adgangskode</summary>
+                        <p class="settings-caption">
+                            Brug en e-mailadresse, der allerede er knyttet til din konto.
+                        </p>
+                        <form class="settings-form" method="post" action="@(Request.PathBase)/account/password/set">
+                            <input type="hidden" name="__RequestVerificationToken" value="@tokens.RequestToken" />
+                            <input type="hidden" name="returnUrl" value="@Model.ReturnUrlParam" />
+                            <label class="auth-label" for="password-email">E-mail</label>
+                            <input id="password-email" name="email" class="auth-input" type="email" autocomplete="username" required
+                                   value="@Model.SuggestedPasswordEmail" placeholder="dig@eksempel.dk" />
+                            <label class="auth-label" for="password-new">Adgangskode (min. 8 tegn)</label>
+                            <input id="password-new" name="password" class="auth-input" type="password" autocomplete="new-password" required minlength="8" maxlength="100" />
+                            <label class="auth-label" for="password-confirm">Gentag adgangskode</label>
+                            <input id="password-confirm" name="passwordConfirm" class="auth-input" type="password" autocomplete="new-password" required minlength="8" maxlength="100" />
+                            <button type="submit" class="auth-btn auth-btn--primary">Gem adgangskode</button>
+                        </form>
+                    </details>
+                }
+            </details>
+        }
+
+        @if (Model.DokploySectionVisible)
+        {
+            <section class="settings-section" aria-labelledby="dokploy-heading">
+                <h2 id="dokploy-heading" class="settings-title">Deploy-adgang</h2>
+                @if (Model.DokployIsProvisioned)
+                {
+                    <p>
+                        <a class="auth-btn auth-btn--primary" href="@Model.DokployUiUrl" target="_blank" rel="noopener">Åbn deploy</a>
+                    </p>
+                    <details class="hub-disclosure hub-settings" open="@(error is "dokploy_password" or "dokploy_failed")">
+                        <summary>Skift adgangskode til Dokploy</summary>
+                        <form class="settings-form" method="post" action="@(Request.PathBase)/account/dokploy/reset-password">
+                            <input type="hidden" name="__RequestVerificationToken" value="@tokens.RequestToken" />
+                            <input type="hidden" name="returnUrl" value="@Model.ReturnUrlParam" />
+                            <label class="auth-label" for="dokploy-reset-password">Ny adgangskode til deploy (min. 8 tegn)</label>
+                            <input id="dokploy-reset-password" name="password" class="auth-input" type="password" autocomplete="new-password" required minlength="8" maxlength="100" />
+                            <label class="auth-label" for="dokploy-reset-password-confirm">Gentag adgangskode</label>
+                            <input id="dokploy-reset-password-confirm" name="passwordConfirm" class="auth-input" type="password" autocomplete="new-password" required minlength="8" maxlength="100" />
+                            <button type="submit" class="auth-btn auth-btn--primary">Gem ny adgangskode</button>
+                        </form>
+                    </details>
+                    @if (!string.IsNullOrWhiteSpace(Model.DokployLastError))
+                    {
+                        <p class="settings-caption">@Model.DokployLastError</p>
+                    }
+                }
+                else if (string.IsNullOrWhiteSpace(Model.UserEmail) && string.IsNullOrWhiteSpace(Model.SuggestedPasswordEmail))
+                {
+                    <p class="settings-caption">Tilføj en e-mail på din konto for at oprette deploy-adgang.</p>
+                }
+                else
+                {
+                    <details class="hub-disclosure hub-settings" open="@(error is "dokploy_password" or "dokploy_failed")">
+                        <summary>Opret adgang til Dokploy</summary>
+                        <form class="settings-form" method="post" action="@(Request.PathBase)/account/dokploy/provision">
+                            <input type="hidden" name="__RequestVerificationToken" value="@tokens.RequestToken" />
+                            <input type="hidden" name="returnUrl" value="@Model.ReturnUrlParam" />
+                            <label class="auth-label" for="dokploy-password">Adgangskode til deploy (min. 8 tegn)</label>
+                            <input id="dokploy-password" name="password" class="auth-input" type="password" autocomplete="new-password" required minlength="8" maxlength="100" />
+                            <label class="auth-label" for="dokploy-password-confirm">Gentag adgangskode</label>
+                            <input id="dokploy-password-confirm" name="passwordConfirm" class="auth-input" type="password" autocomplete="new-password" required minlength="8" maxlength="100" />
+                            <button type="submit" class="auth-btn auth-btn--primary">Opret deploy-konto</button>
+                        </form>
+                    </details>
+                    @if (!string.IsNullOrWhiteSpace(Model.DokployLastError))
+                    {
+                        <p class="settings-caption">@Model.DokployLastError</p>
+                    }
+                }
+            </section>
+        }
+    </div>
 </div>

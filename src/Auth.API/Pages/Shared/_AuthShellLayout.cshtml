@@ -10,6 +10,7 @@
     var titleSuffix = applyClientTheme ? theme.PageTitleSuffix : "Mercantec Auth";
     var topbarTitle = applyClientTheme ? theme.TopbarTitle : "Mercantec Auth";
     var isLogin = ViewData["LoginScreen"] as bool? == true;
+    var isAccountHub = ViewData["AccountHub"] as bool? == true;
 }
 <!DOCTYPE html>
 <html lang="da">
@@ -23,11 +24,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="@Url.Content("~" + AssetUrls.For("/css/auth-pages.css"))" />
-    @if (ViewData["AccountHub"] as bool? == true)
-    {
-        <link rel="stylesheet" href="@Url.Content("~" + AssetUrls.For("/css/account-hub.css"))" />
-    }
-    else
+    @if (!isAccountHub)
     {
         <link rel="stylesheet" href="@Url.Content("~" + AssetUrls.For("/css/auth-entry.css"))" />
         <script src="@Url.Content("~" + AssetUrls.For("/js/auth-entry.js"))" defer></script>
@@ -36,16 +33,26 @@
     {
         <link rel="stylesheet" href="@Url.Content("~" + AssetUrls.For(theme.Stylesheet))" />
     }
+    <link rel="stylesheet" href="@Url.Content("~" + AssetUrls.For("/css/auth-shell.css"))" />
     @if (isLogin)
     {
         <link rel="stylesheet" href="@Url.Content("~" + AssetUrls.For("/css/login-screen.css"))" />
         <link rel="stylesheet" href="@Url.Content("~" + AssetUrls.For("/css/login-methods.css"))" />
     }
+    else if (isAccountHub)
+    {
+        <link rel="stylesheet" href="@Url.Content("~" + AssetUrls.For("/css/account-hub.css"))" />
+    }
+    else
+    {
+        <link rel="stylesheet" href="@Url.Content("~" + AssetUrls.For("/css/account-entry.css"))" />
+    }
 </head>
 <body class="auth-body">
     <div class="auth-page @(isLogin ? "login-page" : null)" data-login-theme="@themeId">
+        <a class="auth-skip" href="#hovedindhold">Gå til indhold</a>
         <header class="auth-topbar @(applyClientTheme ? "auth-topbar--branded" : null)">
-            <a class="auth-topbar__brand" href="/">
+            <a class="auth-topbar__brand" href="~/">
                 @if (applyClientTheme && !string.IsNullOrEmpty(theme.LogoUrl))
                 {
                     <img src="@(Context.Request.PathBase + theme.LogoUrl)" alt="" class="auth-topbar__logo" width="28" height="28" />
@@ -56,20 +63,20 @@
                 }
                 @topbarTitle
             </a>
-            <a class="auth-topbar__link" href="/">Forside</a>
+            <a class="auth-topbar__link" href="~/">Forside</a>
         </header>
-        <main class="auth-layout-root @(isLogin ? "login-layout" : null)">
+        <main class="auth-layout-root @(isLogin ? "login-layout" : isAccountHub ? "account-layout" : "account-entry-layout")" id="hovedindhold" tabindex="-1">
             @RenderBody()
         </main>
         <footer class="auth-footer">
             <p class="auth-footer__attrib" role="note">
-                Undervisningsprojekt af <strong>MAGS</strong> — ikke Mercantecs officielle login.
+                Uofficielt undervisningsprojekt af <strong>MAGS</strong>.
                 <a href="mailto:mags@mercantec.dk">mags@mercantec.dk</a>
             </p>
-            @if (isLogin)
-            {
-                <a class="login-privacy" href="@Url.Content("~/privacystatement")">Privatlivserklæring</a>
-            }
+            <nav class="auth-footer__links" aria-label="Vilkår og privatliv">
+                <a href="~/termsofservice">Vilkår</a>
+                <a href="~/privacystatement">Privatlivserklæring</a>
+            </nav>
         </footer>
     </div>
 </body>

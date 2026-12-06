@@ -1,36 +1,17 @@
 @model string
-@{
-    var pathBase = Context.Request.PathBase.Value ?? "";
-    var active = Model ?? "";
-    var linkedActive = string.Equals(active, "linked", StringComparison.OrdinalIgnoreCase);
-    var securityActive = string.Equals(active, "security", StringComparison.OrdinalIgnoreCase);
-}
 
-<nav class="account-hub" aria-label="Kontoindstillinger">
-    <ul class="account-hub__tabs">
-        <li>
-            <a class="account-hub__tab account-hub__tab--linked@(linkedActive ? " is-active" : "")"
-               href="@(pathBase)/Account/LinkedAccounts"
-               aria-current="@(linkedActive ? "page" : null)">
-                <span class="account-hub__icon" aria-hidden="true">
-                    @await Html.PartialAsync("_SecurityIcon", "links")
-                </span>
-                <span class="account-hub__body">
-                    <span class="account-hub__name">Tilknyttede login</span>
-                </span>
-            </a>
-        </li>
-        <li>
-            <a class="account-hub__tab account-hub__tab--security@(securityActive ? " is-active" : "")"
-               href="@(pathBase)/Account/Security"
-               aria-current="@(securityActive ? "page" : null)">
-                <span class="account-hub__icon account-hub__icon--shield" aria-hidden="true">
-                    @await Html.PartialAsync("_SecurityIcon", "shield")
-                </span>
-                <span class="account-hub__body">
-                    <span class="account-hub__name">Sikkerhed</span>
-                </span>
-            </a>
-        </li>
-    </ul>
+<nav class="settings-nav" aria-label="Kontoindstillinger">
+    <img class="settings-nav__art" src="@Url.Content("~" + AssetUrls.For("/brand/auth-login-portal.webp"))"
+         alt="" width="900" height="1200" />
+    <span class="settings-nav__title">Din konto</span>
+    <div class="settings-nav__links">
+        <a href="@Url.Content("~/Account/LinkedAccounts")" aria-current="@(Model == "linked" ? "page" : null)">
+            @await Html.PartialAsync("_SecurityIcon", "links")
+            Tilknyttede login
+        </a>
+        <a href="@Url.Content("~/Account/Security")" aria-current="@(Model == "security" ? "page" : null)">
+            @await Html.PartialAsync("_SecurityIcon", "shield")
+            Sikkerhed
+        </a>
+    </div>
 </nav>

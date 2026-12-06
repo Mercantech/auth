@@ -7,14 +7,14 @@
 <div class="auth-card">
     <h1 class="auth-headline">Adgang nægtet</h1>
     <p class="auth-lead">
-        Du er logget ind, men har ikke adgang til den side du bad om.
+        Din konto har ikke adgang til denne side.
     </p>
     @if (!string.IsNullOrEmpty(Model.ReturnUrl))
     {
         <p class="linked-section__muted">Forespurgt: <code>@Model.ReturnUrl</code></p>
     }
     <div class="auth-btn-row">
-        <a class="auth-btn auth-btn--primary" href="/">Forside</a>
-        <a class="auth-btn auth-btn--ghost" href="/Account/Login">Login</a>
+        <a class="auth-btn auth-btn--primary" href="~/">Gå til forsiden</a>
+        <a class="auth-btn auth-btn--ghost" href="~/Account/Login">Til login</a>
     </div>
 </div>

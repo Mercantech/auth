@@ -1,0 +1,155 @@
+/* Shared page chrome for the account flows and the Auth website. */
+:is(.auth-page, .merc-shell) {
+    --shell-paper: radial-gradient(ellipse at 42% 42%, #faf6ea 0%, #e9e3d8 72%, #ded7c9 100%);
+    --shell-surface: var(--auth-card, var(--merc-card));
+    --shell-ink: var(--auth-ink, var(--merc-ink));
+    --shell-muted: var(--auth-muted, var(--merc-muted));
+    --shell-accent: var(--auth-accent, var(--merc-accent));
+    --shell-link: color-mix(in srgb, var(--shell-accent) 70%, var(--shell-ink));
+    --shell-rule: color-mix(in srgb, var(--shell-muted) 24%, var(--shell-surface));
+    --shell-primary: var(--shell-link);
+    --shell-on-primary: #fff;
+    --shell-radius: var(--auth-radius-lg, .55rem);
+    --shell-shadow: var(--auth-shadow-card, 0 16px 48px -23px #29231966, 0 3px 8px -4px #29231933);
+    min-height: 100svh;
+}
+.auth-page[data-login-theme="uptimedaddy"] {
+    --shell-primary: var(--auth-warm);
+    --shell-on-primary: var(--auth-card);
+}
+.auth-page[data-login-theme="mercantec"],
+.merc-shell { background: var(--shell-paper); }
+.auth-page[data-login-theme="mercantec"]::before { opacity: .14; }
+
+.auth-page :is(.auth-topbar, .auth-footer),
+.merc-shell :is(.merc-shell__nav, .merc-shell__footer) {
+    max-width: none;
+    padding-inline: max(clamp(1rem, 5vw, 4rem), calc((100% - 74rem) / 2));
+}
+.auth-page .auth-topbar,
+.merc-shell .merc-shell__nav {
+    min-height: 3.75rem;
+    box-sizing: border-box;
+    padding-block: .45rem;
+}
+.auth-page .auth-topbar { border-bottom: 1px solid var(--shell-rule); }
+.merc-shell .merc-shell__header { border-bottom: 1px solid var(--shell-rule); }
+.auth-page .auth-topbar__brand,
+.merc-shell .merc-shell__brand { gap: .75rem; }
+.auth-page .auth-topbar__link {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    min-height: 2rem;
+    font-size: .85rem;
+    text-transform: none;
+    letter-spacing: normal;
+}
+.auth-page .auth-topbar__link::before {
+    content: "";
+    width: .38rem;
+    height: .38rem;
+    border: solid currentColor;
+    border-width: 0 0 1.5px 1.5px;
+    transform: rotate(45deg);
+}
+.auth-skip {
+    position: absolute;
+    z-index: 3;
+    inset: .5rem auto auto .5rem;
+    padding: .6rem 1rem;
+    border-radius: .35rem;
+    background: var(--shell-surface);
+    color: var(--shell-link);
+    transform: translateY(calc(-100% - 1rem));
+}
+.auth-skip:focus { transform: none; }
+.auth-page :is(a, button, summary, input[type="checkbox"]):focus-visible {
+    outline: 3px solid var(--shell-link);
+    outline-offset: 3px;
+}
+.auth-page .auth-layout-root:focus { outline: none; }
+.auth-page .account-layout { align-items: flex-start; }
+
+.merc-shell .merc-shell__links > .merc-shell__login {
+    min-height: 2.45rem;
+    padding: .35rem .85rem;
+    border: 1px solid transparent;
+    border-radius: .4rem;
+    color: var(--shell-on-primary);
+    background: var(--shell-primary);
+}
+.merc-shell .merc-shell__links > .merc-shell__login:hover { background: var(--merc-accent-hover); }
+.merc-shell .merc-shell__menu-panel {
+    border: 1px solid var(--shell-rule);
+    border-radius: var(--shell-radius);
+    box-shadow: var(--shell-shadow);
+}
+.merc-shell .merc-dokploy--request {
+    max-width: 62rem;
+    gap: 1.15rem;
+}
+.merc-dokploy--request .merc-dokploy__back {
+    align-self: flex-start;
+    color: var(--shell-link);
+    text-underline-offset: .2em;
+    font-weight: 650;
+    font-size: .88rem;
+}
+.merc-dokploy--request .merc-dokploy__brand { align-items: center; }
+.merc-dokploy--request .merc-dokploy__brand h1 {
+    margin: 0;
+    font-size: clamp(1.65rem, 3.8vw, 2.45rem);
+    overflow-wrap: anywhere;
+}
+.merc-dokploy--request .merc-dokploy__brand p {
+    margin: .35rem 0 0;
+    color: var(--shell-muted);
+}
+.merc-shell .merc-dokploy--request .merc-panel {
+    min-width: 0;
+    padding: clamp(1rem, 4vw, 1.65rem);
+    border: 1px solid var(--shell-rule);
+    border-radius: var(--shell-radius);
+    box-shadow: none;
+}
+
+.auth-page .auth-footer,
+.merc-shell .merc-shell__footer { border-top: 1px solid var(--shell-rule); }
+.auth-page .auth-footer,
+.merc-shell .merc-shell__footer-inner {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .5rem 1.4rem;
+    max-width: none;
+}
+.auth-page .auth-footer__attrib,
+.merc-shell .merc-shell__footer-text {
+    margin: 0;
+    max-width: none;
+    text-align: start;
+    font-size: .78rem;
+}
+.auth-footer__links,
+.merc-shell__footer-links {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: .35rem 1rem;
+    font-size: .78rem;
+    font-weight: 650;
+}
+.auth-page .auth-footer__links a,
+.merc-shell__footer .merc-shell__footer-links a:link,
+.merc-shell__footer .merc-shell__footer-links a:visited {
+    color: var(--shell-link);
+    text-decoration: underline;
+    text-underline-offset: .2em;
+}
+@media (max-width: 30rem) {
+    .auth-page .auth-topbar,
+    .merc-shell .merc-shell__nav { min-height: 3.25rem; }
+    .auth-page .account-layout { padding: 1rem .75rem 1.4rem; }
+}

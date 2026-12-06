@@ -2,33 +2,29 @@
 @using System.Security.Claims
 @using Auth.API.Services
 @inject IOptions<AuthOptions> AuthSettings
+@inject Auth.API.Hosting.StaticAssetUrls AssetUrls
 
 <PageTitle>Mercantec Auth</PageTitle>
 
 <div class="account-home">
-    <section class="account-home__intro" aria-labelledby="home-title">
-        <div class="account-home__welcome">
-            <h1 id="home-title">@(IsSignedIn ? "Din konto" : "Ét login til dine skoleapps")</h1>
-            <p>@(MfaPending ? "Der mangler ét trin, før du kan fortsætte." : IsSignedIn
-                ? "Her kan du vælge, hvordan du logger ind, og beskytte adgangen til dine apps."
-                : "Brug din konto på tværs af undervisningens apps. Her kan du logge ind og få hjælp til din adgang.")</p>
-        </div>
-
-        <div class="access-card">
-            <div class="access-card__state">
-                <img src="/brand/logo-mark.svg" width="32" height="32" alt="" />
-                <span>@(MfaPending ? "Afventer bekræftelse" : IsSignedIn ? "Logget ind" : "Ikke logget ind")</span>
-            </div>
+    <section class="home-access" aria-labelledby="home-title">
+        <div class="home-access__body">
+            <h1 id="home-title">@(MfaPending ? "Bekræft dit login" : IsSignedIn ? "Din konto" : "Ét login til dine apps")</h1>
             @if (MfaPending)
             {
-                <h2>Bekræft dit login</h2>
-                <a class="access-card__action" data-enhance-nav="false" href="/Account/Mfa?returnUrl=%2F">Fortsæt til bekræftelse</a>
+                <p class="home-access__lead">Der mangler ét sikkerhedstrin, før du kan åbne din konto.</p>
+                <div class="home-access__actions">
+                    <a class="home-access__primary" data-enhance-nav="false" href="/Account/Mfa?returnUrl=%2F">Fortsæt til bekræftelse</a>
+                </div>
             }
             else if (IsSignedIn)
             {
-                <h2>@(_user?.Identity?.Name ?? "Din brugerprofil")</h2>
-                <p>Logget ind med @LoginMethodDa(_user?.FindFirstValue(MercantecAuthClaims.LoginMethod)).</p>
-                <details class="access-card__details">
+                <p class="home-access__lead">Du er logget ind som <strong>@(_user?.Identity?.Name ?? "bruger")</strong> med @LoginMethodDa(_user?.FindFirstValue(MercantecAuthClaims.LoginMethod)).</p>
+                <div class="home-access__actions">
+                    <a class="home-access__primary" data-enhance-nav="false" href="/Account/LinkedAccounts">Administrer loginmetoder</a>
+                    <a class="home-access__secondary" data-enhance-nav="false" href="/Account/Security">Sikkerhed</a>
+                </div>
+                <details class="home-profile">
                     <summary>Vis kontooplysninger</summary>
                     <dl>
                         <dt>Roller</dt>
@@ -40,38 +36,51 @@
             }
             else
             {
-                <h2>Log ind på din konto</h2>
-                <a class="access-card__action" data-enhance-nav="false" href="/Account/Login">Log ind</a>
+                <p class="home-access__lead">Med Mercantec Auth bruger du samme konto på tværs af undervisningens apps.</p>
+                <div class="home-access__actions">
+                    <a class="home-access__primary" data-enhance-nav="false" href="/Account/Login">Log ind</a>
+                </div>
             }
+        </div>
+        <div class="home-access__art" aria-hidden="true">
+            <img src="@AssetUrls.For("/brand/auth-login-portal.webp")" width="900" height="1200" alt="" fetchpriority="high" />
         </div>
     </section>
 
-    @if (IsSignedIn && !MfaPending)
-    {
-        <section class="home-tasks" aria-labelledby="tasks-title">
-            <h2 id="tasks-title">Kontoindstillinger</h2>
-            <div class="home-tasks__grid">
-                <HomeAction Href="/Account/LinkedAccounts" Icon="link-45deg" Title="Tilknyttede login" Description="Se og tilknyt de konti, du bruger til login." />
-                <HomeAction Href="/Account/Security" Icon="shield-lock" Title="Sikkerhed" Description="Administrer passkeys og din authenticator-app." />
-            </div>
-        </section>
-    }
-    else if (!IsSignedIn && AuthSettings.Value.EnableEmailPasswordLogin)
+    @if (!IsSignedIn && AuthSettings.Value.EnableEmailPasswordLogin)
     {
         <section class="home-tasks" aria-labelledby="tasks-title">
             <h2 id="tasks-title">Hjælp til login</h2>
             <div class="home-tasks__grid">
-                <HomeAction Href="/Account/Register" Icon="person-plus" Title="Opret konto" Description="Kom i gang med din e-mail og en adgangskode." />
+                <HomeAction Href="/Account/Register" Icon="person-plus" Title="Opret konto" Description="Brug din e-mail til at oprette en konto." />
                 <HomeAction Href="/Account/ForgotPassword" Icon="key" Title="Glemt adgangskode?" Description="Få et link til at vælge en ny adgangskode." />
             </div>
+        </section>
+    }
+
+    @if (!MfaPending && IsSignedIn && _user?.IsInRole("Admin") == true)
+    {
+        <section class="home-tasks" aria-labelledby="home-admin-heading">
+            <h2 id="home-admin-heading">Administration</h2>
+            <nav class="home-admin" aria-labelledby="home-admin-heading">
+                <a href="/Admin/Users">Brugere</a>
+                <a href="/Admin/Clients">Klienter</a>
+                <a href="/Admin/Usage">Brugsstatistik</a>
+                <a href="/Admin/Mcp">MCP</a>
+                <a href="/Admin/Dokploy">Dokploy</a>
+            </nav>
         </section>
     }
 
     <details class="home-developers">
         <summary><img src="/icons/bootstrap/code-slash.svg" alt="" width="22" height="22" />For udviklere</summary>
         <div class="home-developers__body">
-            <h2>Integration med Mercantec Auth</h2>
-            <p>Forbind din app med OAuth 2.0 og PKCE. <a href="https://auth-spa.mercantec.tech/docs.html">Læs integrationsguiden</a> eller <a href="https://auth-spa.mercantec.tech/mcp.html">åbn MCP-eksemplet</a>.</p>
+            <div>
+                <h2>Forbind din app</h2>
+                <p>Brug OAuth 2.0 med PKCE til at logge brugere ind i din app.</p>
+                <a href="https://auth-spa.mercantec.tech/docs.html">Læs integrationsguiden</a>
+                <a href="https://auth-spa.mercantec.tech/mcp.html">Åbn MCP-eksemplet</a>
+            </div>
             <dl class="home-endpoints">
                 <dt><a href="/.well-known/mercantec-auth.json" data-enhance-nav="false">Integrationsmanifest</a></dt>
                 <dd>Konfiguration og endepunkter til din klient.</dd>

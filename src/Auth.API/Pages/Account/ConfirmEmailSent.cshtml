@@ -7,7 +7,6 @@
 }
 
 <div class="auth-card auth-entry">
-    @await Html.PartialAsync("_LoginBrandHeader")
     <h1 class="auth-headline">@(sent ? "Tjek din indbakke" : "Bekræft din e-mail")</h1>
     @if (Model.Status is "invalid" or "rate_limit")
     {
@@ -16,6 +15,8 @@
     else if (sent)
     {
         <p class="auth-lead" role="status">@Model.StatusMessage</p>
+        <p class="auth-entry__hint">Tjek også mappen med uønsket mail.</p>
+        <a class="auth-btn auth-btn--primary" href="@Model.LoginLink">Tilbage til login</a>
     }
     else if (Model.LocalLoginEnabled)
     {
@@ -23,11 +24,11 @@
     }
     @if (Model.LocalLoginEnabled)
     {
-        <form method="post" action="@(Request.PathBase)/account/email/resend" asp-antiforgery="true">
+        <form class="@(sent ? "auth-confirm-resend" : null)" method="post" action="@(Request.PathBase)/account/email/resend" asp-antiforgery="true">
             <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
             @if (hasEmail)
             {
-                <p class="auth-field">E-mail <strong>@Model.Email</strong></p>
+                <p class="auth-confirm-address">@Model.Email</p>
                 <input type="hidden" name="email" value="@Model.Email" />
             }
             else
@@ -37,8 +38,11 @@
                     <input id="email" name="email" class="auth-input" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required />
                 </div>
             }
-            <button type="submit" class="auth-submit">Send bekræftelsesmail igen</button>
+            <button type="submit" class="@(sent ? "auth-btn auth-btn--ghost" : "auth-submit")">Send bekræftelsesmail igen</button>
         </form>
     }
-    <p class="auth-footer-link"><a href="@Model.LoginLink">Tilbage til login</a></p>
+    @if (!sent)
+    {
+        <p class="auth-footer-link"><a href="@Model.LoginLink">Tilbage til login</a></p>
+    }
 </div>

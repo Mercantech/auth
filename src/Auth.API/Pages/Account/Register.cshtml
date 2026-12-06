@@ -8,11 +8,9 @@
 }
 
 <div class="auth-card auth-entry">
-    @await Html.PartialAsync("_LoginBrandHeader")
-
     <h1 class="auth-headline">Opret konto</h1>
     <p class="auth-lead">@(Model.LocalLoginEnabled
-        ? "Har du tidligere brugt en anden loginmetode? Brug samme e-mail for at tilføje en adgangskode til din konto."
+        ? "Brug din e-mail til at oprette en konto. Har du allerede en konto med en anden loginmetode, kan du tilføje en adgangskode med samme e-mail."
         : "Denne app tilbyder ikke oprettelse med e-mail. Gå til login for at se dine muligheder.")</p>
 
     @if (!string.IsNullOrEmpty(Model.ErrorMessage))
@@ -22,7 +20,7 @@
 
     @if (Model.LocalLoginEnabled)
     {
-        <form method="post" action="/signup">
+        <form method="post" action="@(Request.PathBase)/signup">
             <input type="hidden" name="__RequestVerificationToken" value="@tokens.RequestToken" />
             <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
             <div class="auth-field">
@@ -31,7 +29,7 @@
             </div>
             <div class="auth-field">
                 <label class="auth-label" for="email">E-mail</label>
-                <input id="email" name="email" class="auth-input" type="email" autocomplete="username" placeholder="dig@eksempel.dk" required />
+                <input id="email" name="email" class="auth-input" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required />
             </div>
             <div class="auth-field">
                 <label class="auth-label" for="password">Adgangskode</label>
@@ -43,7 +41,7 @@
                 <div class="auth-field">
                     <label class="auth-check">
                         <input type="checkbox" name="wantDokploy" value="true" />
-                        Opret også konto på deploy
+                        <span>Opret også en Dokploy-konto</span>
                     </label>
                 </div>
             }

@@ -18,12 +18,13 @@
 <PageTitle>Dokploy-adgang</PageTitle>
 
 <div class="merc-page merc-dokploy merc-dokploy--request">
+    <a class="merc-dokploy__back" href="/">Tilbage til din konto</a>
     <header class="merc-users__header merc-dokploy__header">
         <div class="merc-dokploy__brand">
+            <img class="merc-dokploy__logo" src="/brand/dokploy-logo.png" alt="" width="200" height="170" />
             <div>
-                <h1 class="merc-dokploy__title">
-                    <img class="merc-dokploy__logo" src="/brand/dokploy-logo.png" alt="Dokploy" width="200" height="170" />
-                </h1>
+                <h1>Dokploy-adgang</h1>
+                <p>Se dine projekter og anmod om adgang til flere.</p>
             </div>
         </div>
         @if (_uiUrl is not null)
@@ -51,14 +52,11 @@
     {
         <section class="merc-panel" aria-labelledby="status-heading">
             <h2 id="status-heading" class="merc-users__panel-title">Din status</h2>
-            <p class="merc-hint merc-hint--block">
-                Konto:
-                <strong>@(_hasAccount ? "ja" : "nej")</strong>
-                @if (_currentProjects.Count > 0)
-                {
-                    <text> · Projekter: @string.Join(", ", _currentProjects)</text>
-                }
-            </p>
+            <p class="merc-hint merc-hint--block">@(_hasAccount ? "Du har en Dokploy-konto." : "Du har endnu ingen Dokploy-konto.")</p>
+            @if (_currentProjects.Count > 0)
+            {
+                <p class="merc-hint merc-hint--block"><strong>Dine projekter</strong> @string.Join(", ", _currentProjects)</p>
+            }
         </section>
 
         <section class="merc-panel merc-dokploy__request-form" aria-labelledby="request-heading">
@@ -82,13 +80,13 @@
                     </div>
                 }
 
-                <label class="merc-dokploy__field-label">Projekter</label>
+                <span class="merc-dokploy__field-label" id="dokploy-projects-label">Projekter</span>
                 <div class="merc-dokploy__dropdown @(_projectsOpen ? "merc-dokploy__dropdown--open" : null)">
                     <button type="button"
                             class="merc-dokploy__dropdown-trigger merc-input"
-                            aria-expanded="@_projectsOpen"
+                            aria-expanded="@_projectsOpen" aria-labelledby="dokploy-projects-label dokploy-projects-selection"
                             @onclick="() => _projectsOpen = !_projectsOpen">
-                        <span>
+                        <span id="dokploy-projects-selection">
                             @(_selectedProjectIds.Count == 0
                                 ? "Vælg projekter…"
                                 : $"{_selectedProjectIds.Count} projekt{(_selectedProjectIds.Count == 1 ? "" : "er")} valgt")
@@ -100,6 +98,7 @@
                         <div class="merc-dokploy__dropdown-panel">
                             <input class="merc-input merc-dokploy__search"
                                    type="search"
+                                    aria-label="Søg på projektnavn"
                                    placeholder="Søg på projektnavn…"
                                    @bind="_projectFilter"
                                    @bind:event="oninput"
