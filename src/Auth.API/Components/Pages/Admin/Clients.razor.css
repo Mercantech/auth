@@ -77,6 +77,15 @@
 }
 .merc-clients .merc-tabs__count { margin-left: .1rem; }
 .merc-clients .merc-panel__head h2 { font-size: clamp(1.25rem, 2.5vw, 1.7rem); }
+.merc-form-grid > .merc-field { min-width: 0; margin-bottom: 0; }
+.client-flags {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .25rem 1.25rem;
+    margin-bottom: 1rem;
+}
+.client-flags .merc-check { min-height: 2.4rem; margin: 0; }
 
 .client-setting-group {
     border-block-start: 1px solid var(--shell-rule);
