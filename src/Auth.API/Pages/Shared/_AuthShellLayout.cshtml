@@ -9,6 +9,7 @@
     var pageTitle = ViewData["Title"] as string ?? "Mercantec Auth";
     var titleSuffix = applyClientTheme ? theme.PageTitleSuffix : "Mercantec Auth";
     var topbarTitle = applyClientTheme ? theme.TopbarTitle : "Mercantec Auth";
+    var isLogin = ViewData["LoginScreen"] as bool? == true;
 }
 <!DOCTYPE html>
 <html lang="da">
@@ -35,9 +36,14 @@
     {
         <link rel="stylesheet" href="@Url.Content("~" + AssetUrls.For(theme.Stylesheet))" />
     }
+    @if (isLogin)
+    {
+        <link rel="stylesheet" href="@Url.Content("~" + AssetUrls.For("/css/login-screen.css"))" />
+        <link rel="stylesheet" href="@Url.Content("~" + AssetUrls.For("/css/login-methods.css"))" />
+    }
 </head>
 <body class="auth-body">
-    <div class="auth-page" data-login-theme="@themeId">
+    <div class="auth-page @(isLogin ? "login-page" : null)" data-login-theme="@themeId">
         <header class="auth-topbar @(applyClientTheme ? "auth-topbar--branded" : null)">
             <a class="auth-topbar__brand" href="/">
                 @if (applyClientTheme && !string.IsNullOrEmpty(theme.LogoUrl))
@@ -52,7 +58,7 @@
             </a>
             <a class="auth-topbar__link" href="/">Forside</a>
         </header>
-        <main class="auth-layout-root">
+        <main class="auth-layout-root @(isLogin ? "login-layout" : null)">
             @RenderBody()
         </main>
         <footer class="auth-footer">
@@ -60,6 +66,10 @@
                 Undervisningsprojekt af <strong>MAGS</strong> — ikke Mercantecs officielle login.
                 <a href="mailto:mags@mercantec.dk">mags@mercantec.dk</a>
             </p>
+            @if (isLogin)
+            {
+                <a class="login-privacy" href="@Url.Content("~/privacystatement")">Privatlivserklæring</a>
+            }
         </footer>
     </div>
 </body>

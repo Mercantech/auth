@@ -1,53 +1,69 @@
 @page "/Account/Login"
 @model LoginModel
+@using Auth.API.Hosting
 @using Auth.API.Services
 @{
     ViewData["Title"] = "Log ind";
+    ViewData["LoginScreen"] = true;
+    var theme = HttpContext.GetLoginBranding()?.Theme ?? LoginThemeCatalog.Mercantec;
     var isSuccess = Model.Error is "confirm_ok" or "password_reset_ok";
 }
 
-<div class="auth-card auth-entry">
-    @await Html.PartialAsync("_LoginBrandHeader")
-    <h1 class="auth-headline">Log ind</h1>
-    @if (Model.RecentMethod is null && Model.AvailableMethods.Any(method => ClientLoginMethodCatalog.IsExternalProvider(method.Id)))
-    {
-        <p class="auth-lead">Vælg den konto, du plejer at bruge.</p>
-    }
-
-    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
-    {
-        <div class="auth-alert @(isSuccess ? "auth-entry__success" : null)" role="@(isSuccess ? "status" : "alert")">
-            @Model.ErrorMessage
-            @if (Model.LocalLoginEnabled && Model.Error is ("email_unconfirmed" or "confirm_invalid"))
+<div class="auth-entry login-screen">
+    <div class="login-art" aria-hidden="true">
+        <img src="@Url.Content("~" + AssetUrls.For("/brand/auth-login-portal.webp"))" width="900" height="1200" alt="" />
+    </div>
+    <div class="login-content">
+        <header class="login-intro">
+            <h1 class="auth-headline">@(Model.RecentMethod is null ? "Log ind" : "Velkommen igen")</h1>
+            @if (theme.LeadText is { } lead)
             {
-                <a href="@Model.ConfirmEmailSentLink">Få en ny bekræftelsesmail</a>
+                <p>@lead</p>
+            }
+            else if (Model.RecentMethod is null && Model.AvailableMethods.Count > 1)
+            {
+                <p>Vælg den konto, du vil logge ind med.</p>
+            }
+        </header>
+        <div class="login-panel">
+            @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+            {
+                <div class="auth-alert @(isSuccess ? "auth-entry__success" : null)" role="@(isSuccess ? "status" : "alert")">
+                    @Model.ErrorMessage
+                    @if (Model.LocalLoginEnabled && Model.Error is ("email_unconfirmed" or "confirm_invalid"))
+                    {
+                        <a href="@Model.ConfirmEmailSentLink">Få en ny bekræftelsesmail</a>
+                    }
+                </div>
+            }
+
+            @if (Model.AvailableMethods.Count == 0)
+            {
+                <div class="auth-alert" role="alert">Appen har ingen tilgængelige loginmetoder. Kontakt appens administrator.</div>
+            }
+            else if (Model.RecentMethod is { } recent)
+            {
+                var otherMethods = Model.AvailableMethods.Where(method => method != recent).ToArray();
+                <div class="login-recent">
+                    <h2 class="auth-entry__recent">Senest brugt</h2>
+                    @await Html.PartialAsync("_LoginMethods", new LoginChoiceGroup(Model, [recent]))
+                </div>
+                @if (otherMethods.Length > 0)
+                {
+                    <details class="auth-entry__choices" open="@(Model.NeedsEmailForm && otherMethods.Contains(ClientLoginMethodCatalog.Password))">
+                        <summary>Andre loginmuligheder</summary>
+                        @await Html.PartialAsync("_LoginMethods", new LoginChoiceGroup(Model, otherMethods))
+                    </details>
+                }
+            }
+            else
+            {
+                @await Html.PartialAsync("_LoginMethods", new LoginChoiceGroup(Model, Model.AvailableMethods, CollapseEmail: true))
+            }
+            @if (Model.LocalLoginEnabled)
+            {
+                <p class="auth-footer-link">Ny bruger? <a href="@Model.RegisterLink">Opret konto</a></p>
             }
         </div>
-    }
-
-    @if (Model.AvailableMethods.Count == 0)
-    {
-        <div class="auth-alert" role="alert">Appen har ingen tilgængelige loginmetoder. Kontakt appens administrator.</div>
-    }
-    else if (Model.RecentMethod is { } recent)
-    {
-        var otherMethods = Model.AvailableMethods.Where(method => method != recent).ToArray();
-        <h2 class="auth-entry__recent">Senest brugt</h2>
-        @await Html.PartialAsync("_LoginMethods", new LoginChoiceGroup(Model, [recent]))
-        @if (otherMethods.Length > 0)
-        {
-            <details class="auth-entry__choices" open="@(Model.NeedsEmailForm && otherMethods.Contains(ClientLoginMethodCatalog.Password))">
-                <summary>Andre loginmuligheder</summary>
-                @await Html.PartialAsync("_LoginMethods", new LoginChoiceGroup(Model, otherMethods))
-            </details>
-        }
-    }
-    else
-    {
-        @await Html.PartialAsync("_LoginMethods", new LoginChoiceGroup(Model, Model.AvailableMethods, CollapseEmail: true))
-    }
-    @if (Model.LocalLoginEnabled)
-    {
-        <p class="auth-footer-link">Ny bruger? <a href="@Model.RegisterLink">Opret konto</a></p>
-    }
+    </div>
 </div>

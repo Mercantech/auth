@@ -92,7 +92,7 @@
     border-bottom-color: #c45c3e;
 }
 
-.auth-layout-root {
+.auth-page, .auth-layout-root:where(:not(.login-layout)) {
     --auth-ink: #161412;
     --auth-muted: #524a42;
     --auth-card: #f7f4ed;
@@ -103,7 +103,9 @@
     --auth-input-bg: #fffcf7;
     --auth-input-border: #c9c2b5;
     --auth-code-bg: #e8e3d8;
+}
 
+.auth-layout-root {
     position: relative;
     z-index: 1;
     flex: 1;
