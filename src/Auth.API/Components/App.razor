@@ -1,4 +1,5 @@
 @using Microsoft.AspNetCore.Components.Web
+@inject Auth.API.Hosting.StaticAssetUrls AssetUrls
 <!DOCTYPE html>
 <html lang="da">
 <head>
@@ -9,16 +10,16 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="css/site.css" />
-    <link rel="stylesheet" href="css/auth-pages.css" />
-    <link rel="stylesheet" href="Auth.API.styles.css" />
-    <link rel="stylesheet" href="css/home-shell.css" />
+    <link rel="stylesheet" href="@AssetUrls.For("css/site.css")" />
+    <link rel="stylesheet" href="@AssetUrls.For("css/auth-pages.css")" />
+    <link rel="stylesheet" href="@AssetUrls.For("Auth.API.styles.css")" />
+    <link rel="stylesheet" href="@AssetUrls.For("css/home-shell.css")" />
     <HeadOutlet @rendermode="RenderMode.InteractiveServer" />
 </head>
 <body>
     <Routes @rendermode="RenderMode.InteractiveServer" />
     <script src="lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="js/site.js"></script>
+    <script src="@AssetUrls.For("js/site.js")"></script>
     <script src="_framework/blazor.web.js"></script>
 </body>
 </html>

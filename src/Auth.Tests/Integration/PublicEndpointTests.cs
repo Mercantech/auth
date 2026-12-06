@@ -1,4 +1,5 @@
 using System.Net;
+using System.Security.Cryptography;
 using System.Text.Json;
 
 namespace Auth.Tests.Integration;
@@ -18,6 +19,18 @@ public class PublicEndpointTests(AuthIntegrationFixture fixture)
         var json = await res.Content.ReadAsStringAsync();
         using var doc = JsonDocument.Parse(json);
         Assert.Equal("ok", doc.RootElement.GetProperty("status").GetString());
+    }
+
+    [Theory]
+    [InlineData("/", "css/home-shell.css")]
+    [InlineData("/Account/Login", "css/auth-entry.css")]
+    [InlineData("/Account/Login", "js/auth-entry.js")]
+    public async Task Page_references_the_version_of_the_asset_it_serves(string page, string asset)
+    {
+        var bytes = await _client.GetByteArrayAsync("/" + asset);
+        var version = Convert.ToHexStringLower(SHA256.HashData(bytes))[..16];
+        var html = await _client.GetStringAsync(page);
+        Assert.Contains($"{asset}?v={version}\"", html, StringComparison.Ordinal);
     }
 
     [Fact]

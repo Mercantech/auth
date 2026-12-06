@@ -17,4 +17,4 @@
 </button>
 <p class="auth-entry__passkey-status" role="status" aria-live="polite"></p>
 <noscript><p class="auth-lead">Slå JavaScript til i browseren for at bruge en passkey.</p></noscript>
-<script src="@(Context.Request.PathBase)/js/passkeys.js" defer></script>
+<script src="@Url.Content("~" + AssetUrls.For("/js/passkeys.js"))" defer></script>
