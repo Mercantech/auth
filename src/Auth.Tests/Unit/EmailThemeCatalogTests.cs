@@ -5,7 +5,7 @@ namespace Auth.Tests.Unit;
 public class EmailThemeCatalogTests
 {
     [Theory]
-    [InlineData("mercantec", "#2a4d5c", true)]
+    [InlineData("mercantec", "#243c46", false)]
     [InlineData("mercanlink", "#4f46e5", false)]
     [InlineData("gf2learn", "#0284c7", false)]
     public void GetPalette_matches_login_theme_colors(string themeId, string accent, bool hardShadow)

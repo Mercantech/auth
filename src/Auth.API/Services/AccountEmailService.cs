@@ -16,45 +16,29 @@ public sealed class AccountEmailService(
     private readonly EmailOptions _options = emailOptions.Value;
 
     public Task SendEmailConfirmationAsync(User user, string? clientId = null, CancellationToken cancellationToken = default) =>
-        SendTemplatedAsync(
+        SendActionEmailAsync(
             user,
             clientId,
             "confirm-email.html",
-            $"Bekræft din e-mail",
+            "Bekræft din e-mail",
             "Bekræft din e-mail for at aktivere din konto.",
-            async token =>
-            {
-                var actionUrl = $"{_options.PublicBaseUrl.TrimEnd('/')}/account/confirm-email?token={Uri.EscapeDataString(token)}";
-                return new Dictionary<string, string>
-                {
-                    ["displayName"] = user.DisplayName,
-                    ["actionUrl"] = actionUrl,
-                    ["expiryHours"] = _options.EmailConfirmExpiryHours.ToString(),
-                };
-            },
+            "/account/confirm-email",
             UserActionTokenPurpose.EmailConfirmation,
             TimeSpan.FromHours(_options.EmailConfirmExpiryHours),
+            $"{_options.EmailConfirmExpiryHours} {(_options.EmailConfirmExpiryHours == 1 ? "time" : "timer")}",
             cancellationToken);
 
     public Task SendPasswordResetAsync(User user, string? clientId = null, CancellationToken cancellationToken = default) =>
-        SendTemplatedAsync(
+        SendActionEmailAsync(
             user,
             clientId,
             "reset-password.html",
             "Nulstil din adgangskode",
-            "Du har anmodet om at nulstille din adgangskode.",
-            async token =>
-            {
-                var actionUrl = $"{_options.PublicBaseUrl.TrimEnd('/')}/Account/ResetPassword?token={Uri.EscapeDataString(token)}";
-                return new Dictionary<string, string>
-                {
-                    ["displayName"] = user.DisplayName,
-                    ["actionUrl"] = actionUrl,
-                    ["expiryMinutes"] = _options.PasswordResetExpiryMinutes.ToString(),
-                };
-            },
+            "Følg linket for at vælge en ny adgangskode.",
+            "/Account/ResetPassword",
             UserActionTokenPurpose.PasswordReset,
             TimeSpan.FromMinutes(_options.PasswordResetExpiryMinutes),
+            $"{_options.PasswordResetExpiryMinutes} {(_options.PasswordResetExpiryMinutes == 1 ? "minut" : "minutter")}",
             cancellationToken);
 
     public async Task SendPasswordChangedNoticeAsync(User user, string? clientId = null, CancellationToken cancellationToken = default) =>
@@ -149,23 +133,30 @@ public sealed class AccountEmailService(
     }
 
     private static string DetailParagraph(string label, string value) =>
-        $"""<p style="margin:0 0 16px;font-size:14px;line-height:1.55;color:#524a42;"><strong>{label}:</strong> {System.Net.WebUtility.HtmlEncode(value)}</p>""";
+        $"""<p class="email-detail" style="margin:0 0 16px;font-size:14px;line-height:1.55;"><strong>{label}:</strong> {System.Net.WebUtility.HtmlEncode(value)}</p>""";
 
-    private async Task SendTemplatedAsync(
+    private async Task SendActionEmailAsync(
         User user,
         string? clientId,
         string templateFile,
         string subjectCore,
         string preheader,
-        Func<string, Task<Dictionary<string, string>>> buildValues,
+        string actionPath,
         UserActionTokenPurpose purpose,
         TimeSpan lifetime,
+        string expiresIn,
         CancellationToken cancellationToken)
     {
         var token = await tokenService.IssueAsync(user.Id, purpose, lifetime, cancellationToken);
         var palette = await EmailThemeCatalog.ResolveForClientAsync(db, emailOptions, clientId, cancellationToken);
-        var values = await buildValues(token);
-        values["preheader"] = preheader;
+        var actionUrl = $"{_options.PublicBaseUrl.TrimEnd('/')}{actionPath}?token={Uri.EscapeDataString(token)}";
+        var values = new Dictionary<string, string>
+        {
+            ["displayName"] = user.DisplayName,
+            ["actionUrl"] = actionUrl,
+            ["expiresIn"] = expiresIn,
+            ["preheader"] = preheader,
+        };
         var html = await templates.RenderThemedAsync(templateFile, palette, values);
 
         await emailService.SendAsync(new EmailMessage
@@ -174,6 +165,17 @@ public sealed class AccountEmailService(
             ToName = user.DisplayName,
             Subject = $"{subjectCore} — {palette.BrandTitle}",
             HtmlBody = html,
+            TextBody = $"""
+                Hej {user.DisplayName}
+
+                {preheader}
+                {actionUrl}
+
+                Linket udløber om {expiresIn}.
+                Hvis du ikke selv har bedt om denne e-mail, kan du ignorere den.
+
+                {palette.BrandTitle}
+                """,
         }, cancellationToken);
     }
 

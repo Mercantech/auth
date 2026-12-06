@@ -1,8 +1,12 @@
+using System.Net;
+using System.Text.RegularExpressions;
+
 namespace Auth.API.Services;
 
 public sealed class EmailTemplateRenderer(IWebHostEnvironment env)
 {
     private readonly string _templateDir = Path.Combine(env.WebRootPath, "email-templates");
+    private static readonly Regex Placeholder = new(@"\{\{([a-zA-Z][a-zA-Z0-9]*)\}\}");
 
     public async Task<string> RenderThemedAsync(
         string bodyTemplateFileName,
@@ -18,16 +22,23 @@ public sealed class EmailTemplateRenderer(IWebHostEnvironment env)
         return await RenderAsync("layout.html", merged);
     }
 
-    public async Task<string> RenderAsync(string templateFileName, IReadOnlyDictionary<string, string> values)
+    private async Task<string> RenderAsync(string templateFileName, IReadOnlyDictionary<string, string> values)
     {
         var path = Path.Combine(_templateDir, templateFileName);
         if (!File.Exists(path))
             throw new FileNotFoundException($"E-mail-skabelon mangler: {templateFileName}", path);
 
         var html = await File.ReadAllTextAsync(path);
-        foreach (var (key, value) in values)
-            html = html.Replace("{{" + key + "}}", value, StringComparison.Ordinal);
+        return Placeholder.Replace(html, match =>
+        {
+            var key = match.Groups[1].Value;
+            if (!values.TryGetValue(key, out var value))
+                throw new InvalidOperationException($"Ukendt felt i {templateFileName}: {key}");
 
-        return html;
+            // These fragments are composed server-side from already escaped values.
+            return key is "logoBlock" or "content" or "eventDetailBlock"
+                ? value
+                : WebUtility.HtmlEncode(value);
+        });
     }
 }

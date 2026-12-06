@@ -45,22 +45,22 @@ public static class EmailThemeCatalog
         new(
             ThemeId: theme.Id,
             BrandTitle: theme.TopbarTitle,
-            LogoAbsoluteUrl: $"{baseUrl}/brand/logo-mark.svg",
+            LogoAbsoluteUrl: $"{baseUrl}/brand/logo-mark-email.png",
             Ink: "#161412",
             Muted: "#524a42",
             CardBg: "#f7f4ed",
-            Edge: "#141210",
-            Accent: "#2a4d5c",
+            Edge: "#cfcbc3",
+            Accent: "#243c46",
             AccentHover: "#1f3a46",
-            PageBg: "#e3ddd2",
+            PageBg: "#e9e3d8",
             BrandMarkBg: "#2a4d5c",
             BrandMarkFg: "#e8f4f0",
             FontFamily: "'Plus Jakarta Sans', Segoe UI, Helvetica, Arial, sans-serif",
             TitleFontFamily: "'Syne', 'Plus Jakarta Sans', system-ui, sans-serif",
-            CardRadius: "4px",
-            ButtonRadius: "4px",
-            ButtonUppercase: true,
-            CardHardShadow: true);
+            CardRadius: "9px",
+            ButtonRadius: "6px",
+            ButtonUppercase: false,
+            CardHardShadow: false);
 
     private static EmailThemePalette Mercanlink(LoginTheme theme, string baseUrl) =>
         new(
@@ -87,7 +87,7 @@ public static class EmailThemeCatalog
         new(
             ThemeId: theme.Id,
             BrandTitle: theme.TopbarTitle,
-            LogoAbsoluteUrl: theme.LogoUrl is not null ? $"{baseUrl}{theme.LogoUrl}" : null,
+            LogoAbsoluteUrl: $"{baseUrl}/themes/gf2learn/logo-email.png",
             Ink: "#0f172a",
             Muted: "#64748b",
             CardBg: "#ffffff",

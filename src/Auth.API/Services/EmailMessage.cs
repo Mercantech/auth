@@ -6,4 +6,5 @@ public sealed class EmailMessage
     public string? ToName { get; init; }
     public required string Subject { get; init; }
     public required string HtmlBody { get; init; }
+    public string? TextBody { get; init; }
 }

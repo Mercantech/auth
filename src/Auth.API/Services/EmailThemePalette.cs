@@ -1,3 +1,5 @@
+using System.Net;
+
 namespace Auth.API.Services;
 
 /// <summary>Inline-sikre farver og typografi til e-mail — spejler login-temaerne.</summary>
@@ -21,6 +23,13 @@ public sealed record EmailThemePalette(
     bool ButtonUppercase,
     bool CardHardShadow)
 {
+    private string AccentInk => ThemeId switch
+    {
+        "gf2learn" => AccentHover,
+        "uptimedaddy" => "#b0e4cc",
+        _ => Accent,
+    };
+
     public IReadOnlyDictionary<string, string> ToTemplateValues() => new Dictionary<string, string>
     {
         ["themeId"] = ThemeId,
@@ -33,6 +42,15 @@ public sealed record EmailThemePalette(
         ["edge"] = Edge,
         ["accent"] = Accent,
         ["accentHover"] = AccentHover,
+        ["accentInk"] = AccentInk,
+        ["buttonBg"] = AccentInk,
+        ["buttonInk"] = ThemeId == "uptimedaddy" ? CardBg : "#ffffff",
+        ["warm"] = ThemeId switch
+        {
+            "mercantec" => "#c45c3e",
+            "gf2learn" or "mercanlink" => "#7c3aed",
+            _ => AccentInk,
+        },
         ["pageBg"] = PageBg,
         ["brandMarkBg"] = BrandMarkBg,
         ["brandMarkFg"] = BrandMarkFg,
@@ -55,15 +73,14 @@ public sealed record EmailThemePalette(
     {
         if (LogoAbsoluteUrl is not null)
         {
-            var imgStyle = CardHardShadow
-                ? $"display:block;border-radius:{CardRadius};border:2px solid {Edge};box-shadow:4px 4px 0 {Edge};"
-                : $"display:block;border-radius:{CardRadius};box-shadow:0 4px 14px -2px rgba(15,23,42,0.15);";
-            return $"""<img src="{LogoAbsoluteUrl}" alt="" width="48" height="48" style="{imgStyle}" />""";
+            var safeLogoUrl = WebUtility.HtmlEncode(LogoAbsoluteUrl);
+            return $"""<img src="{safeLogoUrl}" alt="" width="36" height="36" style="display:block;border:0;border-radius:4px;" />""";
         }
 
+        var initial = WebUtility.HtmlEncode(BrandTitle.Length > 0 ? char.ToUpperInvariant(BrandTitle[0]).ToString() : "");
         return $"""
-            <div style="width:48px;height:48px;border-radius:{CardRadius};background:{BrandMarkBg};color:{BrandMarkFg};font-family:{TitleFontFamily};font-size:18px;font-weight:800;line-height:48px;text-align:center;{(CardHardShadow ? $"border:2px solid {Edge};box-shadow:4px 4px 0 {Edge};" : "")}">
-              {char.ToUpperInvariant(BrandTitle[0])}
+            <div style="width:36px;height:36px;border-radius:4px;background:{BrandMarkBg};color:{BrandMarkFg};font-family:{TitleFontFamily};font-size:17px;font-weight:800;line-height:36px;text-align:center;">
+              {initial}
             </div>
             """;
     }

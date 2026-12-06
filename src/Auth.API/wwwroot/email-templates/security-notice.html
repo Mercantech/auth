@@ -1,4 +1,11 @@
-<h1 style="margin:0 0 12px;font-family:{{titleFontFamily}};font-size:22px;font-weight:800;letter-spacing:-0.02em;color:{{ink}};">{{eventTitle}}</h1>
-<p style="margin:0 0 16px;font-size:15px;line-height:1.65;color:{{muted}};">Hej {{displayName}}, {{eventBody}}</p>
-{{eventDetailBlock}}
-<p style="margin:0;font-size:13px;line-height:1.55;color:{{muted}};">Hvis du ikke har foretaget denne ændring, kontakt administratoren med det samme via <a href="{{supportUrl}}" style="color:{{accent}};font-weight:600;text-decoration:none;">{{supportUrl}}</a>.</p>
+<h1 class="mail-title mail-ink" style="margin:0 0 18px;color:{{ink}};font-family:{{titleFontFamily}};font-size:34px;font-weight:700;line-height:40px;letter-spacing:-0.025em;">{{eventTitle}}</h1>
+<p class="mail-ink" style="margin:0 0 16px;color:{{ink}};font-size:16px;line-height:25px;">Hej {{displayName}}, {{eventBody}}</p>
+<div class="mail-detail" style="color:{{ink}};word-break:break-word;">{{eventDetailBlock}}</div>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;table-layout:fixed;">
+  <tr>
+    <td class="mail-divider" style="padding-top:17px;border-top:{{cardBorder}};">
+      <p class="mail-ink" style="margin:0 0 3px;color:{{ink}};font-size:15px;line-height:23px;">Genkender du ikke ændringen? Kontakt din administrator med det samme.</p>
+      <a class="mail-link" href="{{supportUrl}}" style="color:{{accentInk}};font-family:{{fontFamily}};font-size:15px;font-weight:700;line-height:23px;text-decoration:underline;">Åbn {{brandTitle}}</a>
+    </td>
+  </tr>
+</table>

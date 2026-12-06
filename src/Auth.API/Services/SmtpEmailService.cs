@@ -23,7 +23,11 @@ public sealed class SmtpEmailService(IOptions<EmailOptions> emailOptions, ILogge
         if (!string.IsNullOrWhiteSpace(_options.ReplyToAddress))
             mime.ReplyTo.Add(MailboxAddress.Parse(_options.ReplyToAddress));
 
-        mime.Body = new BodyBuilder { HtmlBody = message.HtmlBody }.ToMessageBody();
+        mime.Body = new BodyBuilder
+        {
+            HtmlBody = message.HtmlBody,
+            TextBody = message.TextBody,
+        }.ToMessageBody();
 
         using var client = new SmtpClient();
         await client.ConnectAsync(

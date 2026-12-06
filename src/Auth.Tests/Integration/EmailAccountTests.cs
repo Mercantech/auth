@@ -14,6 +14,32 @@ namespace Auth.Tests.Integration;
 [Collection(nameof(AuthIntegrationCollection))]
 public class EmailAccountTests(AuthIntegrationFixture fixture)
 {
+    [Theory]
+    [InlineData("confirm-email.html", "Bekræft e-mail")]
+    [InlineData("reset-password.html", "Vælg ny adgangskode")]
+    public async Task Action_email_renders_safe_text_and_keeps_a_working_link(string template, string actionLabel)
+    {
+        var renderer = fixture.Factory.Services.GetRequiredService<EmailTemplateRenderer>();
+        var palette = EmailThemeCatalog.GetPalette(LoginThemeCatalog.Mercantec, "https://auth.example.test");
+        const string actionUrl = "https://auth.example.test/action?test=1&lang=da";
+
+        var html = await renderer.RenderThemedAsync(template, palette, new Dictionary<string, string>
+        {
+            ["displayName"] = "Dorte & <nav> {{actionUrl}}",
+            ["actionUrl"] = actionUrl,
+            ["expiresIn"] = "1 time",
+            ["preheader"] = "Der er en handling til din konto.",
+        });
+
+        Assert.Contains("Dorte &amp; &lt;nav&gt; {{actionUrl}}", html);
+        Assert.Contains($"href=\"{WebUtility.HtmlEncode(actionUrl)}\"", html);
+        Assert.Contains(actionLabel, WebUtility.HtmlDecode(html));
+        Assert.Contains("1 time", html);
+        Assert.Contains("/brand/logo-mark-email.png", html);
+        Assert.DoesNotContain("{{expiresIn}}", html);
+        Assert.DoesNotContain("{{buttonBg}}", html);
+    }
+
     [Fact]
     public async Task Confirm_email_token_sets_EmailConfirmed()
     {

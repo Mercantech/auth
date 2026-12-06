@@ -1,48 +1,78 @@
 <!DOCTYPE html>
-<html lang="da">
+<html lang="da" xmlns:o="urn:schemas-microsoft-com:office:office">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="color-scheme" content="light" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="supported-color-schemes" content="light dark" />
   <title>{{brandTitle}}</title>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
-  <!--[if mso]>
-  <style type="text/css">
-    body, table, td { font-family: Segoe UI, Helvetica, Arial, sans-serif !important; }
+  <style>
+    :root { color-scheme: light dark; supported-color-schemes: light dark; }
+    a:focus-visible { outline: 3px solid {{accentInk}}; outline-offset: 3px; }
+    @media only screen and (max-width: 480px) {
+      .mail-outer { padding: 18px 10px !important; }
+      .mail-gutter { padding-left: 20px !important; padding-right: 20px !important; }
+      .mail-title { font-size: 28px !important; line-height: 34px !important; }
+    }
+    @media (prefers-color-scheme: dark) {
+      .mail-page { background-color: #172121 !important; }
+      .mail-card { background-color: #222d2c !important; border-color: #51605b !important; }
+      .mail-ink, .mail-detail, .mail-detail p { color: #faf6ed !important; }
+      .mail-muted { color: #d3d5ca !important; }
+      .mail-divider { border-color: #51605b !important; }
+      .mail-link { color: #a7dfde !important; }
+      .mail-button { background-color: {{buttonBg}} !important; border: 1px solid #849995 !important; }
+      .mail-button a { color: {{buttonInk}} !important; }
+      a:focus-visible { outline-color: #a7dfde; }
+    }
   </style>
+  <!--[if mso]>
+  <xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml>
+  <style>body, table, td, p, a, h1 { font-family: Segoe UI, Arial, sans-serif !important; }</style>
   <![endif]-->
 </head>
-<body style="margin:0;padding:0;background-color:{{pageBg}};font-family:{{fontFamily}};color:{{ink}};-webkit-font-smoothing:antialiased;">
-  <div style="display:none;max-height:0;overflow:hidden;opacity:0;">{{preheader}}</div>
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:{{pageBg}};padding:32px 16px;">
+<body class="mail-page" bgcolor="{{pageBg}}" style="margin:0;padding:0;background-color:{{pageBg}};color:{{ink}};font-family:{{fontFamily}};">
+  <div aria-hidden="true" style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;overflow:hidden;opacity:0;mso-hide:all;">{{preheader}}</div>
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="{{pageBg}}" class="mail-page" style="width:100%;background-color:{{pageBg}};">
     <tr>
-      <td align="center">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;">
+      <td class="mail-outer" align="center" style="padding:40px 16px;">
+        <!--[if mso]><table role="presentation" width="552" cellspacing="0" cellpadding="0" border="0" align="center"><tr><td><![endif]-->
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" align="center" style="width:100%;max-width:552px;table-layout:fixed;">
           <tr>
-            <td style="padding:0 0 20px 0;">
-              <table role="presentation" cellspacing="0" cellpadding="0">
+            <td class="mail-card" align="left" bgcolor="{{cardBg}}" style="background-color:{{cardBg}};border:{{cardBorder}};border-radius:{{cardRadius}};">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;table-layout:fixed;">
                 <tr>
-                  <td style="vertical-align:middle;padding-right:12px;">
-                    {{logoBlock}}
+                  <td class="mail-gutter" style="padding:28px 36px 0;">
+                    <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                      <tr>
+                        <td width="36" valign="middle" style="width:36px;">{{logoBlock}}</td>
+                        <td class="mail-ink" valign="middle" style="padding-left:12px;color:{{ink}};font-family:{{titleFontFamily}};font-size:18px;font-weight:700;line-height:24px;">{{brandTitle}}</td>
+                      </tr>
+                    </table>
                   </td>
-                  <td style="vertical-align:middle;">
-                    <p style="margin:0;font-family:{{titleFontFamily}};font-size:18px;font-weight:800;letter-spacing:-0.03em;color:{{ink}};">{{brandTitle}}</p>
+                </tr>
+                <tr>
+                  <td class="mail-gutter" style="padding:26px 36px 12px;">
+                    <table role="presentation" width="36" cellspacing="0" cellpadding="0" border="0" style="width:36px;">
+                      <tr><td height="3" bgcolor="{{warm}}" style="height:3px;background-color:{{warm}};font-size:0;line-height:3px;">&nbsp;</td></tr>
+                    </table>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="mail-gutter" style="padding:0 36px 30px;color:{{ink}};font-family:{{fontFamily}};overflow-wrap:anywhere;word-wrap:break-word;">
+                    {{content}}
                   </td>
                 </tr>
               </table>
             </td>
           </tr>
           <tr>
-            <td style="background:{{cardBg}};border:{{cardBorder}};border-radius:{{cardRadius}};box-shadow:{{cardShadow}};padding:32px 28px;">
-              {{content}}
-            </td>
-          </tr>
-          <tr>
-            <td style="padding:20px 8px 0;font-size:12px;line-height:1.5;color:{{muted}};text-align:center;">
-              Denne mail er sendt fra {{brandTitle}}. Hvis du ikke har anmodet om den, kan du ignorere den.
+            <td class="mail-muted" align="center" style="padding:16px 10px 0;color:{{ink}};font-family:{{fontFamily}};font-size:13px;line-height:20px;">
+              Sendt fra {{brandTitle}}
             </td>
           </tr>
         </table>
+        <!--[if mso]></td></tr></table><![endif]-->
       </td>
     </tr>
   </table>
